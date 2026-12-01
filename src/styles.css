@@ -2,6 +2,7 @@
 
 @import 'tw-animate-css';
 
+/* Dark mode = night blue. Set by the class "dark" on <html> (theme switch in the header). */
 @custom-variant dark (&:is(.dark *));
 
 body {
@@ -16,12 +17,57 @@ code {
     source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
 }
 
+/*
+ * Brand colours from the logo: silver and night blue (#0c121d).
+ * Light mode ("argento"): silver-white page, night-blue ink. Dark mode ("notte"): the two swap.
+ */
 :root {
-  --font-body: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-heading: 'Cormorant Garamond', 'Times New Roman', Georgia, serif;
-  --content-width: 80rem;
-  --reading-width: 40rem;
-  /* Brand colours from the logo: night blue (#0c121d) and silver. */
+  --font-body: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Archivo', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --content-width: 84rem;
+  --reading-width: 42rem;
+  color-scheme: light;
+  --background: oklch(0.975 0.003 255);
+  --foreground: oklch(0.18 0.022 258);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.022 258);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.022 258);
+  --primary: oklch(0.18 0.022 258);
+  --primary-foreground: oklch(0.975 0.003 255);
+  --secondary: oklch(0.94 0.005 255);
+  --secondary-foreground: oklch(0.18 0.022 258);
+  --muted: oklch(0.94 0.005 255);
+  --muted-foreground: oklch(0.47 0.015 258);
+  --accent: oklch(0.91 0.008 255);
+  --accent-foreground: oklch(0.18 0.022 258);
+  /* "bronze" is the historical token name of the single accent: night blue on silver, silver on night blue. */
+  --bronze: oklch(0.32 0.05 258);
+  --sage: oklch(0.4 0.02 258);
+  --destructive: oklch(0.55 0.19 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.88 0.006 255);
+  --input: oklch(0.86 0.006 255);
+  --ring: oklch(0.32 0.05 258);
+  /* Product photography always sits on white, like a shop window. */
+  --product: oklch(1 0 0);
+  --chart-1: oklch(0.32 0.05 258);
+  --chart-2: oklch(0.6 0.02 255);
+  --chart-3: oklch(0.45 0.03 258);
+  --chart-4: oklch(0.75 0.01 255);
+  --chart-5: oklch(0.55 0.19 25);
+  --radius: 0.25rem;
+  --sidebar: oklch(0.975 0.003 255);
+  --sidebar-foreground: oklch(0.18 0.022 258);
+  --sidebar-primary: oklch(0.18 0.022 258);
+  --sidebar-primary-foreground: oklch(0.975 0.003 255);
+  --sidebar-accent: oklch(0.94 0.005 255);
+  --sidebar-accent-foreground: oklch(0.18 0.022 258);
+  --sidebar-border: oklch(0.88 0.006 255);
+  --sidebar-ring: oklch(0.32 0.05 258);
+}
+
+.dark {
   color-scheme: dark;
   --background: oklch(0.18 0.022 258);
   --foreground: oklch(0.93 0.008 255);
@@ -29,7 +75,7 @@ code {
   --card-foreground: oklch(0.93 0.008 255);
   --popover: oklch(0.225 0.026 258);
   --popover-foreground: oklch(0.93 0.008 255);
-  --primary: oklch(0.87 0.012 255);
+  --primary: oklch(0.9 0.008 255);
   --primary-foreground: oklch(0.18 0.022 258);
   --secondary: oklch(0.235 0.027 258);
   --secondary-foreground: oklch(0.93 0.008 255);
@@ -37,63 +83,22 @@ code {
   --muted-foreground: oklch(0.72 0.016 255);
   --accent: oklch(0.29 0.03 258);
   --accent-foreground: oklch(0.93 0.008 255);
-  /* "bronze" is kept as the token name for the single metallic accent: now silver. */
-  --bronze: oklch(0.82 0.022 250);
+  --bronze: oklch(0.84 0.018 250);
   --sage: oklch(0.76 0.016 255);
   --destructive: oklch(0.68 0.17 25);
   --destructive-foreground: oklch(0.98 0 0);
   --border: oklch(0.33 0.026 258);
   --input: oklch(0.36 0.026 258);
-  --ring: oklch(0.82 0.022 250);
-  --chart-1: oklch(0.55 0.07 65);
-  --chart-2: oklch(0.52 0.045 150);
-  --chart-3: oklch(0.4 0.02 60);
-  --chart-4: oklch(0.75 0.05 80);
-  --chart-5: oklch(0.65 0.06 30);
-  --radius: 0.25rem;
-  --sidebar: oklch(0.975 0.005 85);
-  --sidebar-foreground: oklch(0.2 0.008 60);
-  --sidebar-primary: oklch(0.21 0.008 60);
-  --sidebar-primary-foreground: oklch(0.985 0.004 85);
-  --sidebar-accent: oklch(0.93 0.018 75);
-  --sidebar-accent-foreground: oklch(0.22 0.008 60);
-  --sidebar-border: oklch(0.9 0.01 80);
-  --sidebar-ring: oklch(0.55 0.07 65);
-}
-
-.dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.141 0.005 285.823);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.141 0.005 285.823);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.274 0.006 286.033);
-  --input: oklch(0.274 0.006 286.033);
-  --ring: oklch(0.442 0.017 285.786);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.274 0.006 286.033);
-  --sidebar-ring: oklch(0.442 0.017 285.786);
+  --ring: oklch(0.84 0.018 250);
+  --product: oklch(0.985 0.002 255);
+  --sidebar: oklch(0.215 0.025 258);
+  --sidebar-foreground: oklch(0.93 0.008 255);
+  --sidebar-primary: oklch(0.9 0.008 255);
+  --sidebar-primary-foreground: oklch(0.18 0.022 258);
+  --sidebar-accent: oklch(0.29 0.03 258);
+  --sidebar-accent-foreground: oklch(0.93 0.008 255);
+  --sidebar-border: oklch(0.33 0.026 258);
+  --sidebar-ring: oklch(0.84 0.018 250);
 }
 
 @theme inline {
@@ -122,6 +127,7 @@ code {
   --color-ring: var(--ring);
   --color-bronze: var(--bronze);
   --color-sage: var(--sage);
+  --color-product: var(--product);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -153,15 +159,36 @@ code {
 @layer base {
   h1, h2, h3, .font-display {
     font-family: var(--font-heading);
-    font-weight: 500;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: -0.025em;
   }
+  /* Page titles: bold grotesque in capitals, like a poster. */
+  h1 {
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+  }
+  em {
+    font-style: normal;
+    font-weight: 300;
+  }
+}
+
+/*
+ * Product photos of real bottles: always whole, on a white "shop window" tile, whatever the
+ * layout classes say (unlayered on purpose, so it wins over utility classes like object-cover).
+ */
+img[src*='/img/perfumes/'] {
+  object-fit: contain;
+  background-color: var(--product);
+  padding: 4%;
 }
 
 @utility eyebrow {
   font-family: var(--font-body);
   font-size: 0.6875rem;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   font-weight: 500;
 }

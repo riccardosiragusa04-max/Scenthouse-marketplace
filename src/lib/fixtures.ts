@@ -6,7 +6,7 @@
  * Business rules follow the project document (chapters 4.4, 5 and 7): see PLAN.md.
  */
 
-export type Concentration = 'Eau de Parfum' | 'Extrait de Parfum' | 'Eau de Toilette' | 'Eau de Cologne' | 'Parfum'
+export type Concentration = 'Eau de Parfum' | 'Extrait de Parfum' | 'Eau de Toilette' | 'Eau de Cologne' | 'Parfum' | 'Olio profumato'
 export type Family = 'Ambrato' | 'Legnoso' | 'Floreale' | 'Agrumato' | 'Cuoio' | 'Aromatico' | 'Gourmand' | 'Chypre' | 'Fruttato' | 'Muschiato'
 export type Condition = 'Nuovo sigillato' | 'Come nuovo' | 'Ottimo' | 'Buono' | 'Segni d’uso'
 export type Storage = 'Al buio, in scatola' | 'Armadio o cassetto' | 'Mensola, lontano dalla luce' | 'Esposto a luce o calore'
@@ -22,7 +22,12 @@ export interface CatalogueEntry {
   notes: string[]
   /** Indicative list price for a full bottle, in euro. To be checked against the brand's price list. */
   retailPrice: number
+  /** Product photo of the real bottle on white, in public/img/perfumes (source: Fragrantica, see /crediti). */
   image: string
+  /** Fragrantica page of the perfume, "Brand/Name-id": source of the photo and of the notes. */
+  src: string
+  /** Recent launch, shown among the new arrivals on the home page. */
+  isNew?: boolean
   /** Demo EAN used by the barcode scanner in the prototype: not the real code on the box. */
   ean?: string
 }
@@ -40,6 +45,8 @@ export interface Member {
   identityVerified: boolean
   lastSeen: string
   bio: string
+  /** Full name, shown on the profile when the member has chosen to show it. */
+  name?: string
   favouriteFamilies: Family[]
 }
 
@@ -102,8 +109,8 @@ export type SellerLevel = 'Nuovo' | 'Affidabile' | 'Esperto'
 /** Limits for each level. They loosen with every sale closed without disputes. */
 export const sellerLevels: { level: SellerLevel; fromSales: number; maxListingPrice: number | null; maxActiveListings: number | null }[] = [
   { level: 'Nuovo', fromSales: 0, maxListingPrice: 150, maxActiveListings: 3 },
-  { level: 'Affidabile', fromSales: 5, maxListingPrice: 400, maxActiveListings: 10 },
-  { level: 'Esperto', fromSales: 25, maxListingPrice: null, maxActiveListings: null },
+  { level: 'Affidabile', fromSales: 5, maxListingPrice: 300, maxActiveListings: 10 },
+  { level: 'Esperto', fromSales: 10, maxListingPrice: null, maxActiveListings: null },
 ]
 
 export function sellerLevel(m: Pick<Member, 'salesCompleted'>) {
@@ -112,7 +119,7 @@ export function sellerLevel(m: Pick<Member, 'salesCompleted'>) {
   return { ...current, next, salesToNext: next ? next.fromSales - m.salesCompleted : 0 }
 }
 
-// ——— Catalogue: the perfume database ———
+// ——— Catalogue: the perfume database, ordered by brand ———
 
 export const families: Family[] = ['Agrumato', 'Aromatico', 'Floreale', 'Fruttato', 'Chypre', 'Legnoso', 'Cuoio', 'Ambrato', 'Gourmand', 'Muschiato']
 export const storageOptions: Storage[] = ['Al buio, in scatola', 'Armadio o cassetto', 'Mensola, lontano dalla luce', 'Esposto a luce o calore']
@@ -120,85 +127,115 @@ export const storageOptions: Storage[] = ['Al buio, in scatola', 'Armadio o cass
 /** Brands the editorial team considers most counterfeited (viral on social media). Risk factor "brand". */
 export const highRiskBrands = ['Maison Francis Kurkdjian', 'Xerjoff', 'Le Labo', 'Tiziana Terenzi', 'Creed', 'Parfums de Marly', 'Initio', 'Kilian']
 
-type Raw = Omit<CatalogueEntry, 'image'> & { image?: string }
-const bottle = (i: number) => `bottle-${(i % 8) + 1}.png`
+type Raw = Omit<CatalogueEntry, 'image'>
 
+/** Notes come from the brands' pyramids as listed on Fragrantica; prices are indicative list prices. */
 const rawCatalogue: Raw[] = [
-  { id: 'acqua-di-parma-colonia-100', brand: 'Acqua di Parma', name: 'Colonia', concentration: 'Eau de Cologne', sizeMl: 100, family: 'Agrumato', notes: ['Bergamotto', 'Lavanda', 'Rosa', 'Vetiver'], retailPrice: 150 },
-  { id: 'amouage-interlude-man-100', brand: 'Amouage', name: 'Interlude Man', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Oud', 'Origano', 'Ambra'], retailPrice: 320, image: 'bottle-7.png', ean: '0701666410096' },
-  { id: 'amouage-jubilation-xxv-100', brand: 'Amouage', name: 'Jubilation XXV', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Mirra', 'Labdano', 'Frutti rossi'], retailPrice: 340 },
-  { id: 'bdk-gris-charnel-100', brand: 'BDK Parfums', name: 'Gris Charnel', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Fico', 'Tè nero', 'Iris', 'Sandalo'], retailPrice: 210 },
-  { id: 'byredo-bal-dafrique-100', brand: 'Byredo', name: 'Bal d’Afrique', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Agrumato', notes: ['Bergamotto', 'Calendula', 'Violetta', 'Vetiver'], retailPrice: 270 },
-  { id: 'byredo-gypsy-water-100', brand: 'Byredo', name: 'Gypsy Water', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Bergamotto', 'Pino', 'Incenso', 'Vaniglia'], retailPrice: 270, image: 'bottle-5.png', ean: '7340032806052' },
-  { id: 'creed-aventus-100', brand: 'Creed', name: 'Aventus', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Chypre', notes: ['Ananas', 'Ribes nero', 'Betulla', 'Muschio'], retailPrice: 360 },
-  { id: 'creed-green-irish-tweed-100', brand: 'Creed', name: 'Green Irish Tweed', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Verbena', 'Iris', 'Violetta', 'Sandalo'], retailPrice: 320 },
-  { id: 'creed-silver-mountain-water-100', brand: 'Creed', name: 'Silver Mountain Water', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Agrumato', notes: ['Bergamotto', 'Tè verde', 'Ribes nero', 'Muschio'], retailPrice: 320 },
-  { id: 'diptyque-philosykos-100', brand: 'Diptyque', name: 'Philosykos', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Legnoso', notes: ['Fico', 'Foglie di fico', 'Cocco', 'Cedro'], retailPrice: 160 },
-  { id: 'diptyque-do-son-100', brand: 'Diptyque', name: 'Do Son', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Floreale', notes: ['Tuberosa', 'Rosa', 'Note marine', 'Muschio'], retailPrice: 160 },
-  { id: 'diptyque-tam-dao-100', brand: 'Diptyque', name: 'Tam Dao', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Legnoso', notes: ['Sandalo', 'Cipresso', 'Cedro', 'Ambra'], retailPrice: 160 },
-  { id: 'essential-bois-imperial-100', brand: 'Essential Parfums', name: 'Bois Impérial', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Basilico', 'Pepe rosa', 'Vetiver', 'Patchouli'], retailPrice: 135 },
-  { id: 'eldo-like-this-100', brand: 'Etat Libre d’Orange', name: 'Like This', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Mandarino', 'Zenzero', 'Zucca', 'Elicriso'], retailPrice: 150 },
-  { id: 'ex-nihilo-fleur-narcotique-100', brand: 'Ex Nihilo', name: 'Fleur Narcotique', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Litchi', 'Peonia', 'Gelsomino', 'Muschio'], retailPrice: 290 },
-  { id: 'malle-carnal-flower-100', brand: 'Frédéric Malle', name: 'Carnal Flower', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Tuberosa', 'Eucalipto', 'Gelsomino', 'Muschio'], retailPrice: 420 },
-  { id: 'malle-musc-ravageur-100', brand: 'Frédéric Malle', name: 'Musc Ravageur', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Bergamotto', 'Cannella', 'Vaniglia', 'Muschio'], retailPrice: 340 },
-  { id: 'malle-portrait-100', brand: 'Frédéric Malle', name: 'Portrait of a Lady', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Chypre', notes: ['Rosa turca', 'Patchouli', 'Incenso', 'Ribes nero'], retailPrice: 395, image: 'bottle-2.png', ean: '3700135000315' },
-  { id: 'giardini-bianco-latte-100', brand: 'Giardini di Toscana', name: 'Bianco Latte', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Latte', 'Caramello', 'Miele', 'Vaniglia'], retailPrice: 150 },
-  { id: 'goldfield-pacific-rock-moss-100', brand: 'Goldfield & Banks', name: 'Pacific Rock Moss', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Limone', 'Salvia', 'Muschio marino', 'Geranio'], retailPrice: 175 },
-  { id: 'guerlain-spiritueuse-double-vanille-75', brand: 'Guerlain', name: 'Spiritueuse Double Vanille', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Gourmand', notes: ['Vaniglia', 'Incenso', 'Rum', 'Benzoino'], retailPrice: 285 },
-  { id: 'heeley-cardinal-100', brand: 'Heeley', name: 'Cardinal', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Labdano', 'Pepe nero', 'Vetiver'], retailPrice: 180 },
-  { id: 'hdp-1740-120', brand: 'Histoires de Parfums', name: '1740 Marquis de Sade', concentration: 'Eau de Parfum', sizeMl: 120, family: 'Cuoio', notes: ['Cuoio', 'Davana', 'Patchouli', 'Legni'], retailPrice: 180 },
-  { id: 'hdp-ambre-114-120', brand: 'Histoires de Parfums', name: 'Ambre 114', concentration: 'Eau de Parfum', sizeMl: 120, family: 'Ambrato', notes: ['Ambra', 'Vaniglia', 'Spezie', 'Legni'], retailPrice: 180 },
-  { id: 'imaginary-authors-cape-heartache-50', brand: 'Imaginary Authors', name: 'Cape Heartache', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Legnoso', notes: ['Abete', 'Fragola', 'Cedro', 'Muschio'], retailPrice: 110 },
-  { id: 'initio-oud-for-greatness-90', brand: 'Initio', name: 'Oud for Greatness', concentration: 'Eau de Parfum', sizeMl: 90, family: 'Legnoso', notes: ['Oud', 'Zafferano', 'Noce moscata', 'Lavanda'], retailPrice: 300 },
-  { id: 'initio-side-effect-90', brand: 'Initio', name: 'Side Effect', concentration: 'Eau de Parfum', sizeMl: 90, family: 'Gourmand', notes: ['Rum', 'Tabacco', 'Vaniglia', 'Cannella'], retailPrice: 300 },
-  { id: 'jo-malone-english-pear-100', brand: 'Jo Malone London', name: 'English Pear & Freesia', concentration: 'Eau de Cologne', sizeMl: 100, family: 'Fruttato', notes: ['Pera', 'Fresia', 'Patchouli', 'Muschio'], retailPrice: 150 },
-  { id: 'jo-malone-wood-sage-100', brand: 'Jo Malone London', name: 'Wood Sage & Sea Salt', concentration: 'Eau de Cologne', sizeMl: 100, family: 'Aromatico', notes: ['Salvia', 'Sale marino', 'Ambretta', 'Pompelmo'], retailPrice: 150 },
-  { id: 'jhag-not-a-perfume-100', brand: 'Juliette Has a Gun', name: 'Not a Perfume', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Muschiato', notes: ['Ambroxan'], retailPrice: 115 },
-  { id: 'kilian-angels-share-50', brand: 'Kilian', name: 'Angels’ Share', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Cognac', 'Cannella', 'Fava tonka', 'Vaniglia'], retailPrice: 275 },
-  { id: 'kilian-black-phantom-50', brand: 'Kilian', name: 'Black Phantom', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Rum', 'Caffè', 'Zucchero', 'Mandorla'], retailPrice: 275 },
-  { id: 'kilian-love-dont-be-shy-50', brand: 'Kilian', name: 'Love, Don’t Be Shy', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Neroli', 'Fiori d’arancio', 'Marshmallow', 'Vaniglia'], retailPrice: 275 },
-  { id: 'artisan-dzing-100', brand: 'L’Artisan Parfumeur', name: 'Dzing!', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Cuoio', notes: ['Zafferano', 'Cuoio', 'Vaniglia', 'Legni'], retailPrice: 160 },
-  { id: 'lelabo-another-13-100', brand: 'Le Labo', name: 'Another 13', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Muschiato', notes: ['Ambretta', 'Ambroxan', 'Muschio', 'Gelsomino'], retailPrice: 300 },
-  { id: 'lelabo-santal33-100', brand: 'Le Labo', name: 'Santal 33', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Sandalo', 'Cardamomo', 'Iris', 'Cuoio'], retailPrice: 300, image: 'bottle-5.png', ean: '0842185109372' },
-  { id: 'mfk-br540-extrait-70', brand: 'Maison Francis Kurkdjian', name: 'Baccarat Rouge 540', concentration: 'Extrait de Parfum', sizeMl: 70, family: 'Ambrato', notes: ['Zafferano', 'Mandorla amara', 'Ambra', 'Cedro'], retailPrice: 385, image: 'bottle-8.png', ean: '3700559603123' },
-  { id: 'mancera-roses-vanille-120', brand: 'Mancera', name: 'Roses Vanille', concentration: 'Eau de Parfum', sizeMl: 120, family: 'Gourmand', notes: ['Rosa', 'Vaniglia', 'Zucchero', 'Limone'], retailPrice: 165, image: 'bottle-2.png', ean: '3760265190027' },
-  { id: 'memo-irish-leather-75', brand: 'Memo Paris', name: 'Irish Leather', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Cuoio', notes: ['Ginepro', 'Mate', 'Cuoio', 'Fava tonka'], retailPrice: 270 },
-  { id: 'montale-intense-cafe-100', brand: 'Montale', name: 'Intense Cafe', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Caffè', 'Rosa', 'Vaniglia', 'Ambra'], retailPrice: 140 },
-  { id: 'nasomatto-black-afgano-30', brand: 'Nasomatto', name: 'Black Afgano', concentration: 'Extrait de Parfum', sizeMl: 30, family: 'Legnoso', notes: ['Cannabis', 'Incenso', 'Oud', 'Caffè'], retailPrice: 160 },
-  { id: 'nishane-ani-100', brand: 'Nishane', name: 'Ani', concentration: 'Extrait de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Zenzero', 'Cardamomo', 'Vaniglia', 'Bergamotto'], retailPrice: 250 },
-  { id: 'nishane-hacivat-100', brand: 'Nishane', name: 'Hacivat', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Chypre', notes: ['Ananas', 'Bergamotto', 'Muschio di quercia', 'Patchouli'], retailPrice: 210, image: 'bottle-1.png', ean: '8681008055081' },
-  { id: 'ormonde-jayne-taif-50', brand: 'Ormonde Jayne', name: 'Ta’if', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Floreale', notes: ['Rosa', 'Dattero', 'Zafferano', 'Pepe rosa'], retailPrice: 170 },
-  { id: 'orto-parisi-megamare-50', brand: 'Orto Parisi', name: 'Megamare', concentration: 'Parfum', sizeMl: 50, family: 'Aromatico', notes: ['Alga', 'Accordo marino', 'Ambra grigia'], retailPrice: 220 },
-  { id: 'orto-parisi-terroni-50', brand: 'Orto Parisi', name: 'Terroni', concentration: 'Parfum', sizeMl: 50, family: 'Legnoso', notes: ['Terra', 'Ambra grigia', 'Cuoio', 'Cedro'], retailPrice: 210, image: 'bottle-6.png', ean: '8058774090014' },
-  { id: 'pdm-delina-75', brand: 'Parfums de Marly', name: 'Delina', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Floreale', notes: ['Rosa turca', 'Litchi', 'Rabarbaro', 'Vaniglia'], retailPrice: 300 },
-  { id: 'pdm-layton-125', brand: 'Parfums de Marly', name: 'Layton', concentration: 'Eau de Parfum', sizeMl: 125, family: 'Ambrato', notes: ['Mela', 'Lavanda', 'Cardamomo', 'Vaniglia'], retailPrice: 300 },
-  { id: 'penhaligons-halfeti-100', brand: 'Penhaligon’s', name: 'Halfeti', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Zafferano', 'Rosa', 'Oud', 'Cuoio'], retailPrice: 270 },
-  { id: 'profumum-acqua-sale-100', brand: 'Profumum Roma', name: 'Acqua e Sale', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Alga', 'Mirto', 'Salvia', 'Accordo marino'], retailPrice: 230, image: 'bottle-4.png', ean: '8032865620012' },
-  { id: 'rasasi-hawas-100', brand: 'Rasasi', name: 'Hawas for Him', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Mela', 'Cannella', 'Prugna', 'Ambra grigia'], retailPrice: 60 },
-  { id: 'piguet-fracas-100', brand: 'Robert Piguet', name: 'Fracas', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Tuberosa', 'Gelsomino', 'Gardenia', 'Muschio'], retailPrice: 170 },
-  { id: 'roja-elysium-100', brand: 'Roja Parfums', name: 'Elysium', concentration: 'Parfum', sizeMl: 100, family: 'Agrumato', notes: ['Pompelmo', 'Vetiver', 'Ambra grigia', 'Pepe rosa'], retailPrice: 410 },
-  { id: 'lutens-ambre-sultan-50', brand: 'Serge Lutens', name: 'Ambre Sultan', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Ambrato', notes: ['Ambra', 'Origano', 'Mirto', 'Patchouli'], retailPrice: 160 },
-  { id: 'lutens-chergui-50', brand: 'Serge Lutens', name: 'Chergui', concentration: 'Eau de Parfum', sizeMl: 50, year: 'Bell jar, 2008', family: 'Ambrato', notes: ['Tabacco', 'Miele', 'Fieno', 'Incenso'], retailPrice: 260, image: 'bottle-3.png', ean: '3700358123358' },
-  { id: 'sospiro-erba-pura-100', brand: 'Sospiro', name: 'Erba Pura', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Fruttato', notes: ['Arancia', 'Limone', 'Frutta', 'Muschio bianco'], retailPrice: 240 },
-  { id: 'tauer-air-desert-marocain-50', brand: 'Tauer Perfumes', name: 'L’Air du Désert Marocain', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Ambrato', notes: ['Coriandolo', 'Cumino', 'Cisto', 'Cedro'], retailPrice: 150 },
-  { id: 'tdc-sel-de-vetiver-100', brand: 'The Different Company', name: 'Sel de Vétiver', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Vetiver', 'Sale', 'Cardamomo', 'Pompelmo'], retailPrice: 170 },
-  { id: 'tiziana-terenzi-kirke-100', brand: 'Tiziana Terenzi', name: 'Kirkè', concentration: 'Extrait de Parfum', sizeMl: 100, year: '2015', family: 'Fruttato', notes: ['Frutto della passione', 'Pesca', 'Mughetto', 'Muschio'], retailPrice: 245, image: 'bottle-8.png', ean: '8016741832512' },
-  { id: 'unum-lavs-100', brand: 'Unum', name: 'LAVS', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Mirra', 'Legni'], retailPrice: 185 },
-  { id: 'vca-bois-diris-75', brand: 'Van Cleef & Arpels', name: 'Bois d’Iris', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Legnoso', notes: ['Iris', 'Incenso', 'Vetiver'], retailPrice: 190 },
-  { id: 'vca-orchid-leather-75', brand: 'Van Cleef & Arpels', name: 'Orchid Leather', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Cuoio', notes: ['Orchidea', 'Cuoio', 'Zafferano'], retailPrice: 190 },
-  { id: 'vilhelm-mango-skin-100', brand: 'Vilhelm Parfumerie', name: 'Mango Skin', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Fruttato', notes: ['Mango', 'Ribes nero', 'Muschio'], retailPrice: 265 },
-  { id: 'xerjoff-alexandria-ii-100', brand: 'Xerjoff', name: 'Alexandria II', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Oud', 'Rosa', 'Lavanda', 'Cannella'], retailPrice: 420 },
-  { id: 'xerjoff-naxos-100', brand: 'Xerjoff', name: 'Naxos', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Miele', 'Tabacco', 'Lavanda', 'Vaniglia'], retailPrice: 265, image: 'bottle-3.png', ean: '8033488155612' },
-  { id: 'xerjoff-torino21-100', brand: 'Xerjoff', name: 'Torino21', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Menta', 'Basilico', 'Limone', 'Lavanda'], retailPrice: 230 },
-  { id: 'zoologist-bat-60', brand: 'Zoologist', name: 'Bat', concentration: 'Eau de Parfum', sizeMl: 60, family: 'Fruttato', notes: ['Fico', 'Banana', 'Terra', 'Muschio'], retailPrice: 165 },
-  { id: 'zoologist-bee-60', brand: 'Zoologist', name: 'Bee', concentration: 'Eau de Parfum', sizeMl: 60, family: 'Gourmand', notes: ['Miele', 'Cera d’api', 'Fiori d’arancio', 'Vaniglia'], retailPrice: 165 },
+  { id: 'adp-colonia-100', brand: 'Acqua di Parma', name: 'Colonia', concentration: 'Eau de Cologne', sizeMl: 100, family: 'Agrumato', notes: ['Bergamotto', 'Lavanda', 'Rosa', 'Vetiver'], retailPrice: 150, src: 'Acqua-di-Parma/Acqua-di-Parma-Colonia-1681' },
+  { id: 'adp-colonia-intensa-100', brand: 'Acqua di Parma', name: 'Colonia Intensa', concentration: 'Eau de Cologne', sizeMl: 100, family: 'Aromatico', notes: ['Bergamotto', 'Cardamomo', 'Cuoio', 'Muschio'], retailPrice: 165, src: 'Acqua-di-Parma/Colonia-Intensa-1684' },
+  { id: 'adp-fico-di-amalfi-75', brand: 'Acqua di Parma', name: 'Blu Mediterraneo Fico di Amalfi', concentration: 'Eau de Toilette', sizeMl: 75, family: 'Agrumato', notes: ['Fico', 'Pompelmo', 'Cedro', 'Limone'], retailPrice: 120, src: 'Acqua-di-Parma/Acqua-di-Parma-Blu-Mediterraneo-Fico-di-Amalfi-1687' },
+  { id: 'amouage-interlude-man-100', brand: 'Amouage', name: 'Interlude Man', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Oud', 'Origano', 'Ambra'], retailPrice: 320, src: 'Amouage/Interlude-Man-15294', ean: '0701666410096' },
+  { id: 'amouage-jubilation-xxv-100', brand: 'Amouage', name: 'Jubilation XXV', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Mirra', 'Labdano', 'Frutti rossi'], retailPrice: 340, src: 'Amouage/Jubilation-XXV-Man-2366' },
+  { id: 'amouage-reflection-man-100', brand: 'Amouage', name: 'Reflection Man', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Rosmarino', 'Pepe rosa', 'Gelsomino', 'Neroli', 'Iris'], retailPrice: 320, src: 'Amouage/Reflection-Man-920' },
+  { id: 'bdk-gris-charnel-100', brand: 'BDK Parfums', name: 'Gris Charnel', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Fico', 'Tè nero', 'Iris', 'Sandalo'], retailPrice: 210, src: 'BDK-Parfums/Gris-Charnel-57038' },
+  { id: 'bdk-rouge-smoking-100', brand: 'BDK Parfums', name: 'Rouge Smoking', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Ciliegia', 'Vaniglia', 'Mandorla', 'Legni'], retailPrice: 210, src: 'BDK-Parfums/Rouge-Smoking-51468' },
+  { id: 'bjork-faluroed-50', brand: 'Björk & Berries', name: 'Faluröd', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Legnoso', notes: ['Pepe nero', 'Accordo metallico', 'Quercia', 'Incenso', 'Mirra', 'Cedro'], retailPrice: 120, src: 'Bjork-and-Berries/Faluroed-107324', isNew: true },
+  { id: 'bjork-ros-50', brand: 'Björk & Berries', name: 'Ros', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Floreale', notes: ['Magnolia', 'Lavanda', 'Fresia rosa', 'Iris', 'Muschio'], retailPrice: 120, src: 'Bjork-and-Berries/Ros-115107', isNew: true },
+  { id: 'bjork-fjallsjo-50', brand: 'Björk & Berries', name: 'Fjällsjö', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Muschiato', notes: ['Fiore di cotone', 'Fresia', 'Ninfea', 'Muschio', 'Ambra'], retailPrice: 120, src: 'Bjork-and-Berries/Fjaellsjoe-62378' },
+  { id: 'byredo-bal-dafrique-100', brand: 'Byredo', name: 'Bal d’Afrique', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Agrumato', notes: ['Bergamotto', 'Calendula', 'Violetta', 'Vetiver'], retailPrice: 270, src: 'Byredo/Bal-d-Afrique-6458' },
+  { id: 'byredo-gypsy-water-100', brand: 'Byredo', name: 'Gypsy Water', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Bergamotto', 'Pino', 'Incenso', 'Vaniglia'], retailPrice: 270, src: 'Byredo/Gypsy-Water-3575', ean: '7340032806052' },
+  { id: 'byredo-mojave-ghost-100', brand: 'Byredo', name: 'Mojave Ghost', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Ambretta', 'Magnolia', 'Sandalo', 'Ambra'], retailPrice: 270, src: 'Byredo/Mojave-Ghost-27040' },
+  { id: 'creed-aventus-100', brand: 'Creed', name: 'Aventus', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Chypre', notes: ['Ananas', 'Ribes nero', 'Betulla', 'Muschio'], retailPrice: 360, src: 'Creed/Aventus-9828' },
+  { id: 'creed-green-irish-tweed-100', brand: 'Creed', name: 'Green Irish Tweed', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Verbena', 'Iris', 'Violetta', 'Sandalo'], retailPrice: 320, src: 'Creed/Green-Irish-Tweed-474' },
+  { id: 'creed-silver-mountain-water-100', brand: 'Creed', name: 'Silver Mountain Water', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Agrumato', notes: ['Bergamotto', 'Tè verde', 'Ribes nero', 'Muschio'], retailPrice: 320, src: 'Creed/Silver-Mountain-Water-472' },
+  { id: 'diptyque-do-son-100', brand: 'Diptyque', name: 'Do Son', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Floreale', notes: ['Tuberosa', 'Rosa', 'Note marine', 'Muschio'], retailPrice: 150, src: 'Diptyque/Do-Son-Eau-de-Toilette-6501' },
+  { id: 'diptyque-philosykos-100', brand: 'Diptyque', name: 'Philosykos', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Legnoso', notes: ['Fico', 'Foglie di fico', 'Cocco', 'Cedro'], retailPrice: 150, src: 'Diptyque/Philosykos-Eau-de-Toilette-72040' },
+  { id: 'diptyque-tam-dao-100', brand: 'Diptyque', name: 'Tam Dao', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Legnoso', notes: ['Sandalo', 'Cipresso', 'Cedro', 'Ambra'], retailPrice: 150, src: 'Diptyque/Tam-Dao-Eau-de-Toilette-3956' },
+  { id: 'essential-bois-imperial-100', brand: 'Essential Parfums', name: 'Bois Impérial', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Basilico', 'Pepe rosa', 'Vetiver', 'Patchouli'], retailPrice: 135, src: 'Essential-Parfums/Bois-Imperial-64338' },
+  { id: 'essential-the-musc-100', brand: 'Essential Parfums', name: 'The Musc', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Muschiato', notes: ['Muschio', 'Cera d’api', 'Lavanda', 'Sandalo', 'Zenzero'], retailPrice: 135, src: 'Essential-Parfums/The-Musc-50790' },
+  { id: 'ex-nihilo-fleur-narcotique-100', brand: 'Ex Nihilo', name: 'Fleur Narcotique', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Litchi', 'Peonia', 'Gelsomino', 'Muschio'], retailPrice: 290, src: 'Ex-Nihilo/Fleur-Narcotique-27571' },
+  { id: 'ex-nihilo-lust-in-paradise-100', brand: 'Ex Nihilo', name: 'Lust in Paradise', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Pepe rosa', 'Peonia', 'Litchi', 'Muschio', 'Ambra'], retailPrice: 290, src: 'Ex-Nihilo/Lust-in-Paradise-53588' },
+  { id: 'malle-carnal-flower-100', brand: 'Frédéric Malle', name: 'Carnal Flower', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Tuberosa', 'Eucalipto', 'Gelsomino', 'Muschio'], retailPrice: 420, src: 'Frederic-Malle-Editions-de-Parfums/Carnal-Flower-1024' },
+  { id: 'malle-musc-ravageur-100', brand: 'Frédéric Malle', name: 'Musc Ravageur', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Bergamotto', 'Cannella', 'Vaniglia', 'Muschio'], retailPrice: 340, src: 'Frederic-Malle-Editions-de-Parfums/Musc-Ravageur-1801' },
+  { id: 'malle-portrait-100', brand: 'Frédéric Malle', name: 'Portrait of a Lady', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Chypre', notes: ['Rosa turca', 'Patchouli', 'Incenso', 'Ribes nero'], retailPrice: 395, src: 'Frederic-Malle-Editions-de-Parfums/Portrait-of-a-Lady-10464', ean: '3700135000315' },
+  { id: 'giardini-bianco-latte-100', brand: 'Giardini di Toscana', name: 'Bianco Latte', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Latte', 'Caramello', 'Miele', 'Vaniglia'], retailPrice: 150, src: 'Giardini-Di-Toscana/Bianco-Latte-64757' },
+  { id: 'giardini-oro-e-miele-100', brand: 'Giardini di Toscana', name: 'Oro e Miele', concentration: 'Eau de Parfum', sizeMl: 100, year: '2026', family: 'Gourmand', notes: ['Fiori di mandorlo', 'Eliotropio', 'Rosa', 'Miele', 'Vaniglia', 'Cocco'], retailPrice: 155, src: 'Giardini-Di-Toscana/Oro-e-Miele-128151', isNew: true },
+  { id: 'gleam-golden-star-50', brand: 'Gleam', name: 'Saffron Addiction (Golden Star)', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Cuoio', notes: ['Zafferano', 'Oud', 'Cuoio', 'Ambra', 'Patchouli'], retailPrice: 130, src: 'Gleam-Perfume/Golden-Star-81357' },
+  { id: 'gleam-vanilla-crush-50', brand: 'Gleam', name: 'Vanilla Crush', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Fiori di pero', 'Vaniglia', 'Iris', 'Zucchero filato', 'Muschio bianco'], retailPrice: 130, src: 'Gleam-Perfume/Vanilla-Crush-81355' },
+  { id: 'gleam-espresso-please-50', brand: 'Gleam', name: 'Espresso Please', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Caffè', 'Nocciola', 'Cioccolato fondente', 'Fava tonka'], retailPrice: 130, src: 'Gleam-Perfume/Espresso-Please-81353' },
+  { id: 'initio-oud-for-greatness-90', brand: 'Initio', name: 'Oud for Greatness', concentration: 'Eau de Parfum', sizeMl: 90, family: 'Legnoso', notes: ['Oud', 'Zafferano', 'Noce moscata', 'Lavanda'], retailPrice: 300, src: 'Initio-Parfums-Prives/Oud-for-Greatness-53641' },
+  { id: 'initio-side-effect-90', brand: 'Initio', name: 'Side Effect', concentration: 'Eau de Parfum', sizeMl: 90, family: 'Gourmand', notes: ['Rum', 'Tabacco', 'Vaniglia', 'Cannella'], retailPrice: 300, src: 'Initio-Parfums-Prives/Side-Effect-42260' },
+  { id: 'initio-rehab-90', brand: 'Initio', name: 'Rehab', concentration: 'Eau de Parfum', sizeMl: 90, family: 'Aromatico', notes: ['Lavanda', 'Bergamotto', 'Vetiver', 'Sandalo', 'Muschio'], retailPrice: 300, src: 'Initio-Parfums-Prives/Rehab-50351' },
+  { id: 'jhag-not-a-perfume-100', brand: 'Juliette Has a Gun', name: 'Not a Perfume', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Muschiato', notes: ['Ambroxan'], retailPrice: 115, src: 'Juliette-Has-A-Gun/Not-A-Perfume-10296' },
+  { id: 'jhag-musc-invisible-100', brand: 'Juliette Has a Gun', name: 'Musc Invisible', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Muschiato', notes: ['Gelsomino', 'Fiore di cotone', 'Muschio bianco'], retailPrice: 115, src: 'Juliette-Has-A-Gun/Musc-Invisible-62377' },
+  { id: 'kilian-angels-share-50', brand: 'Kilian', name: 'Angels’ Share', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Cognac', 'Cannella', 'Fava tonka', 'Vaniglia'], retailPrice: 275, src: 'By-Kilian/Angels-Share-62615' },
+  { id: 'kilian-black-phantom-50', brand: 'Kilian', name: 'Black Phantom', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Rum', 'Caffè', 'Zucchero', 'Mandorla'], retailPrice: 275, src: 'By-Kilian/Black-Phantom-43632' },
+  { id: 'kilian-love-dont-be-shy-50', brand: 'Kilian', name: 'Love, Don’t Be Shy', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Neroli', 'Fiori d’arancio', 'Marshmallow', 'Vaniglia'], retailPrice: 275, src: 'By-Kilian/Love-Don-t-Be-Shy-4322' },
+  { id: 'artisan-dzing-100', brand: 'L’Artisan Parfumeur', name: 'Dzing!', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Cuoio', notes: ['Zafferano', 'Cuoio', 'Vaniglia', 'Legni'], retailPrice: 160, src: 'L-Artisan-Parfumeur/Dzing-1953' },
+  { id: 'artisan-passage-denfer-100', brand: 'L’Artisan Parfumeur', name: 'Passage d’Enfer', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Giglio', 'Legni', 'Muschio'], retailPrice: 140, src: 'L-Artisan-Parfumeur/Passage-d-Enfer-4572' },
+  { id: 'artisan-mure-et-musc-100', brand: 'L’Artisan Parfumeur', name: 'Mûre et Musc', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Fruttato', notes: ['Basilico', 'Limone', 'Mora', 'Frutti rossi', 'Muschio'], retailPrice: 140, src: 'L-Artisan-Parfumeur/Mure-et-Musc-1049' },
+  { id: 'lelabo-another-13-100', brand: 'Le Labo', name: 'Another 13', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Muschiato', notes: ['Ambretta', 'Ambroxan', 'Muschio', 'Gelsomino'], retailPrice: 300, src: 'Le-Labo/Another-13-10131' },
+  { id: 'lelabo-rose-31-100', brand: 'Le Labo', name: 'Rose 31', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Rosa', 'Cumino', 'Cedro', 'Oud'], retailPrice: 300, src: 'Le-Labo/Rose-31-3678' },
+  { id: 'lelabo-santal33-100', brand: 'Le Labo', name: 'Santal 33', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Sandalo', 'Cardamomo', 'Iris', 'Cuoio'], retailPrice: 300, src: 'Le-Labo/Santal-33-12201', ean: '0842185109372' },
+  { id: 'crivelli-oud-maracuja-50', brand: 'Maison Crivelli', name: 'Oud Maracujá', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Cuoio', notes: ['Frutto della passione', 'Zafferano', 'Rosa turca', 'Oud', 'Cuoio', 'Vaniglia'], retailPrice: 215, src: 'Maison-Crivelli/Oud-Maracuja-83842' },
+  { id: 'crivelli-hibiscus-mahajad-100', brand: 'Maison Crivelli', name: 'Hibiscus Mahajád', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Ibisco', 'Rosa damascena', 'Ribes nero', 'Cuoio', 'Vaniglia'], retailPrice: 230, src: 'Maison-Crivelli/Hibiscus-Mahajad-69069' },
+  { id: 'crivelli-cuir-infrarouge-50', brand: 'Maison Crivelli', name: 'Cuir InfraRouge', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Cuoio', notes: ['Lampone', 'Cannella', 'Iris', 'Osmanto', 'Cuoio', 'Oud'], retailPrice: 215, src: 'Maison-Crivelli/Cuir-InfraRouge-96781', isNew: true },
+  { id: 'mfk-aqua-universalis-70', brand: 'Maison Francis Kurkdjian', name: 'Aqua Universalis', concentration: 'Eau de Toilette', sizeMl: 70, family: 'Agrumato', notes: ['Bergamotto', 'Limone', 'Mughetto', 'Muschio'], retailPrice: 205, src: 'Maison-Francis-Kurkdjian/Aqua-Universalis-6804' },
+  { id: 'mfk-br540-extrait-70', brand: 'Maison Francis Kurkdjian', name: 'Baccarat Rouge 540 Extrait', concentration: 'Extrait de Parfum', sizeMl: 70, family: 'Ambrato', notes: ['Zafferano', 'Mandorla amara', 'Ambra', 'Cedro'], retailPrice: 385, src: 'Maison-Francis-Kurkdjian/Baccarat-Rouge-540-Extrait-de-Parfum-46066', ean: '3700559603123' },
+  { id: 'mfk-grand-soir-70', brand: 'Maison Francis Kurkdjian', name: 'Grand Soir', concentration: 'Eau de Parfum', sizeMl: 70, family: 'Ambrato', notes: ['Ambra', 'Benzoino', 'Vaniglia', 'Fava tonka'], retailPrice: 245, src: 'Maison-Francis-Kurkdjian/Grand-Soir-40816' },
+  { id: 'mancera-cedrat-boise-120', brand: 'Mancera', name: 'Cedrat Boisé', concentration: 'Eau de Parfum', sizeMl: 120, family: 'Agrumato', notes: ['Cedro', 'Limone', 'Ribes nero', 'Legni'], retailPrice: 165, src: 'Mancera/Cedrat-Boise-15211' },
+  { id: 'mancera-red-tobacco-120', brand: 'Mancera', name: 'Red Tobacco', concentration: 'Eau de Parfum', sizeMl: 120, family: 'Ambrato', notes: ['Tabacco', 'Cannella', 'Incenso', 'Vaniglia'], retailPrice: 175, src: 'Mancera/Red-Tobacco-46663' },
+  { id: 'mancera-roses-vanille-120', brand: 'Mancera', name: 'Roses Vanille', concentration: 'Eau de Parfum', sizeMl: 120, family: 'Gourmand', notes: ['Rosa', 'Vaniglia', 'Zucchero', 'Limone'], retailPrice: 165, src: 'Mancera/Roses-Vanille-15210', ean: '3760265190027' },
+  { id: 'memo-african-leather-75', brand: 'Memo Paris', name: 'African Leather', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Cuoio', notes: ['Cuoio', 'Cardamomo', 'Zafferano', 'Patchouli'], retailPrice: 270, src: 'Memo-Paris/African-Leather-31383' },
+  { id: 'memo-irish-leather-75', brand: 'Memo Paris', name: 'Irish Leather', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Cuoio', notes: ['Ginepro', 'Mate', 'Cuoio', 'Fava tonka'], retailPrice: 270, src: 'Memo-Paris/Irish-Leather-18393' },
+  { id: 'nishane-ani-50', brand: 'Nishane', name: 'Ani', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Ambrato', notes: ['Zenzero', 'Cardamomo', 'Vaniglia', 'Bergamotto'], retailPrice: 210, src: 'Nishane/Ani-54785' },
+  { id: 'nishane-hacivat-100', brand: 'Nishane', name: 'Hacivat', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Chypre', notes: ['Ananas', 'Bergamotto', 'Muschio di quercia', 'Patchouli'], retailPrice: 210, src: 'Nishane/Hacivat-44174', ean: '8681008055081' },
+  { id: 'nishane-wulong-cha-50', brand: 'Nishane', name: 'Wulong Cha', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Aromatico', notes: ['Tè oolong', 'Bergamotto', 'Fico', 'Muschio'], retailPrice: 190, src: 'Nishane/Wulong-Cha-30567' },
+  { id: 'orto-parisi-brutus-50', brand: 'Orto Parisi', name: 'Brutus', concentration: 'Parfum', sizeMl: 50, family: 'Aromatico', notes: ['Bergamotto', 'Lavanda', 'Geranio', 'Patchouli', 'Muschio'], retailPrice: 210, src: 'Orto-Parisi/Brutus-24194' },
+  { id: 'orto-parisi-megamare-50', brand: 'Orto Parisi', name: 'Megamare', concentration: 'Parfum', sizeMl: 50, family: 'Aromatico', notes: ['Alga', 'Accordo marino', 'Ambra grigia'], retailPrice: 220, src: 'Orto-Parisi/Megamare-53471' },
+  { id: 'orto-parisi-terroni-50', brand: 'Orto Parisi', name: 'Terroni', concentration: 'Parfum', sizeMl: 50, family: 'Legnoso', notes: ['Terra', 'Ambra grigia', 'Cuoio', 'Cedro'], retailPrice: 210, src: 'Orto-Parisi/Terroni-45475', ean: '8058774090014' },
+  { id: 'pdm-delina-75', brand: 'Parfums de Marly', name: 'Delina', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Floreale', notes: ['Rosa turca', 'Litchi', 'Rabarbaro', 'Vaniglia'], retailPrice: 300, src: 'Parfums-de-Marly/Delina-43871' },
+  { id: 'pdm-herod-125', brand: 'Parfums de Marly', name: 'Herod', concentration: 'Eau de Parfum', sizeMl: 125, family: 'Ambrato', notes: ['Tabacco', 'Cannella', 'Vaniglia', 'Pepe'], retailPrice: 300, src: 'Parfums-de-Marly/Herod-16939' },
+  { id: 'pdm-layton-125', brand: 'Parfums de Marly', name: 'Layton', concentration: 'Eau de Parfum', sizeMl: 125, family: 'Ambrato', notes: ['Mela', 'Lavanda', 'Cardamomo', 'Vaniglia'], retailPrice: 300, src: 'Parfums-de-Marly/Layton-39314' },
+  { id: 'penhaligons-halfeti-100', brand: 'Penhaligon’s', name: 'Halfeti', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Zafferano', 'Rosa', 'Oud', 'Cuoio'], retailPrice: 270, src: 'Penhaligon-s/Halfeti-31396' },
+  { id: 'penhaligons-luna-100', brand: 'Penhaligon’s', name: 'Luna', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Agrumato', notes: ['Limone', 'Arancia amara', 'Rosa', 'Ginepro', 'Muschio'], retailPrice: 190, src: 'Penhaligon-s/Luna-38351' },
+  { id: 'penhaligons-lord-george-75', brand: 'Penhaligon’s', name: 'The Tragedy of Lord George', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Ambrato', notes: ['Brandy', 'Fava tonka', 'Vetiver', 'Legni'], retailPrice: 270, src: 'Penhaligon-s/The-Tragedy-of-Lord-George-40716' },
+  { id: 'profumum-acqua-sale-100', brand: 'Profumum Roma', name: 'Acqua di Sale', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Alga', 'Mirto', 'Salvia', 'Accordo marino'], retailPrice: 230, src: 'Profumum-Roma/Acqua-di-Sale-3886', ean: '8032865620012' },
+  { id: 'profumum-ambra-aurea-100', brand: 'Profumum Roma', name: 'Ambra Aurea', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Ambra', 'Incenso', 'Mirra'], retailPrice: 230, src: 'Profumum-Roma/Ambra-Aurea-6968' },
+  { id: 'profumum-olibanum-100', brand: 'Profumum Roma', name: 'Olibanum', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Mirra', 'Sandalo', 'Fiori d’arancio'], retailPrice: 230, src: 'Profumum-Roma/Olibanum-4447' },
+  { id: 'lutens-ambre-sultan-50', brand: 'Serge Lutens', name: 'Ambre Sultan', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Ambrato', notes: ['Ambra', 'Origano', 'Mirto', 'Patchouli'], retailPrice: 160, src: 'Serge-Lutens/Ambre-Sultan-2760' },
+  { id: 'lutens-chergui-50', brand: 'Serge Lutens', name: 'Chergui', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Ambrato', notes: ['Tabacco', 'Miele', 'Fieno', 'Incenso'], retailPrice: 160, src: 'Serge-Lutens/Chergui-2762', ean: '3700358123358' },
+  { id: 'lutens-la-fille-de-berlin-50', brand: 'Serge Lutens', name: 'La Fille de Berlin', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Floreale', notes: ['Rosa', 'Pepe', 'Geranio', 'Muschio'], retailPrice: 160, src: 'Serge-Lutens/La-Fille-de-Berlin-17162' },
+  { id: 'sospiro-accento-100', brand: 'Sospiro', name: 'Accento', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Fruttato', notes: ['Ananas', 'Giacinto', 'Pepe rosa', 'Iris', 'Muschio'], retailPrice: 240, src: 'Sospiro-Perfumes/Accento-13816' },
+  { id: 'sospiro-erba-pura-100', brand: 'Sospiro', name: 'Erba Pura', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Fruttato', notes: ['Arancia', 'Limone', 'Frutta', 'Muschio bianco'], retailPrice: 240, src: 'Sospiro-Perfumes/Erba-Pura-18652' },
+  { id: 'tiziana-terenzi-andromeda-100', brand: 'Tiziana Terenzi', name: 'Andromeda', concentration: 'Extrait de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Ylang-ylang', 'Bergamotto', 'Pesca', 'Giglio', 'Rosa damascena'], retailPrice: 245, src: 'Tiziana-Terenzi/Andromeda-30623' },
+  { id: 'tiziana-terenzi-kirke-100', brand: 'Tiziana Terenzi', name: 'Kirkè', concentration: 'Extrait de Parfum', sizeMl: 100, family: 'Fruttato', notes: ['Frutto della passione', 'Pesca', 'Mughetto', 'Muschio'], retailPrice: 245, src: 'Tiziana-Terenzi/Kirke-32172', ean: '8016741832512' },
+  { id: 'tiziana-terenzi-orion-100', brand: 'Tiziana Terenzi', name: 'Orion', concentration: 'Extrait de Parfum', sizeMl: 100, family: 'Fruttato', notes: ['Ananas', 'Mela', 'Ribes rosso', 'Betulla', 'Patchouli'], retailPrice: 245, src: 'Tiziana-Terenzi/Orion-32170' },
+  { id: 'unifrom-dawn-10', brand: 'Unifrom', name: 'Dawn', concentration: 'Olio profumato', sizeMl: 10, family: 'Aromatico', notes: ['Cannella', 'Pepe di Sichuan', 'Mate', 'Cedro', 'Muschio bianco'], retailPrice: 55, src: 'Unifrom/Dawn-83856' },
+  { id: 'unifrom-limbo-10', brand: 'Unifrom', name: 'Limbo', concentration: 'Olio profumato', sizeMl: 10, family: 'Legnoso', notes: ['Rabarbaro', 'Fieno', 'Ylang-ylang', 'Sandalo', 'Mirra'], retailPrice: 55, src: 'Unifrom/Limbo-63015' },
+  { id: 'unifrom-cassis-10', brand: 'Unifrom', name: 'Cassis', concentration: 'Olio profumato', sizeMl: 10, family: 'Fruttato', notes: ['Cocco', 'Prugna', 'Fico', 'Cedro', 'Sandalo'], retailPrice: 55, src: 'Unifrom/Cassis-63016' },
+  { id: 'unique-beverly-hills-100', brand: 'Unique’e Luxury', name: 'Beverly Hills Exclusive', concentration: 'Extrait de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Bergamotto', 'Cardamomo', 'Miele', 'Tabacco', 'Fava tonka'], retailPrice: 200, src: 'Unique-e-Luxury/Beverly-Hills-Exclusive-66081' },
+  { id: 'unique-kutay-100', brand: 'Unique’e Luxury', name: 'Kutay', concentration: 'Extrait de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Whiskey', 'Davana', 'Oud', 'Caramello', 'Tabacco'], retailPrice: 200, src: 'Unique-e-Luxury/Kutay-58008' },
+  { id: 'vilhelm-dear-polly-100', brand: 'Vilhelm Parfumerie', name: 'Dear Polly', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Bergamotto', 'Mela', 'Tè nero', 'Ambra', 'Muschio di quercia'], retailPrice: 265, src: 'Vilhelm-Parfumerie/Dear-Polly-30928' },
+  { id: 'vilhelm-mango-skin-100', brand: 'Vilhelm Parfumerie', name: 'Mango Skin', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Fruttato', notes: ['Mango', 'Ribes nero', 'Muschio'], retailPrice: 265, src: 'Vilhelm-Parfumerie/Mango-Skin-49305' },
+  { id: 'xerjoff-alexandria-ii-100', brand: 'Xerjoff', name: 'Alexandria II', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Oud', 'Rosa', 'Lavanda', 'Cannella'], retailPrice: 420, src: 'Xerjoff/Alexandria-II-17786' },
+  { id: 'xerjoff-naxos-100', brand: 'Xerjoff', name: 'Naxos', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Miele', 'Tabacco', 'Lavanda', 'Vaniglia'], retailPrice: 265, src: 'Xerjoff/XJ-1861-Naxos-30529', ean: '8033488155612' },
+  { id: 'xerjoff-torino21-100', brand: 'Xerjoff', name: 'Torino21', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Menta', 'Basilico', 'Limone', 'Lavanda'], retailPrice: 230, src: 'Xerjoff/Torino21-70424' },
+  { id: 'zoologist-bat-60', brand: 'Zoologist', name: 'Bat', concentration: 'Eau de Parfum', sizeMl: 60, family: 'Fruttato', notes: ['Fico', 'Banana', 'Terra', 'Muschio'], retailPrice: 165, src: 'Zoologist-Perfumes/Bat-34606' },
+  { id: 'zoologist-bee-60', brand: 'Zoologist', name: 'Bee', concentration: 'Eau de Parfum', sizeMl: 60, family: 'Gourmand', notes: ['Miele', 'Cera d’api', 'Fiori d’arancio', 'Vaniglia'], retailPrice: 165, src: 'Zoologist-Perfumes/Bee-58140' },
+  { id: 'zoologist-hummingbird-60', brand: 'Zoologist', name: 'Hummingbird', concentration: 'Eau de Parfum', sizeMl: 60, family: 'Floreale', notes: ['Caprifoglio', 'Lillà', 'Miele', 'Pera'], retailPrice: 165, src: 'Zoologist-Perfumes/Hummingbird-32601' },
 ]
 
-export const catalogue: CatalogueEntry[] = rawCatalogue.map((c, i) => ({ ...c, image: c.image ?? bottle(i) }))
+const fragranticaId = (src: string) => src.split('-').pop()!
 
-/** First letter used by the A–Z index of the database (brand name, ignoring "L’" and similar). */
-export const indexLetter = (brand: string) => brand.replace(/^(L’|L'|The )/, '').charAt(0).toUpperCase()
-export const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+export const catalogue: CatalogueEntry[] = rawCatalogue.map((c) => ({ ...c, image: `perfumes/${fragranticaId(c.src)}.jpg` }))
+
+/** Source page of the photo, for the credits. */
+export const photoSource = (c: Pick<CatalogueEntry, 'src'>) => `https://www.fragrantica.com/perfume/${c.src}.html`
+
+/** Brand used for sorting and grouping the database ("L’Artisan" sorts under A, like on a shelf). */
+export const sortKey = (brand: string) => brand.replace(/^(L’|L'|The )/, '').toLowerCase()
+
 
 export const members: Member[] = [
   { id: 'm1', handle: 'giulia.iris', city: 'Milano', memberSince: '2021', salesCompleted: 34, rating: 4.9, reviewCount: 31, verificationsPassed: 12, identityVerified: true, lastSeen: 'oggi', bio: 'Collezionista di chypre e iris. Vendo quello che ho in doppio.', favouriteFamilies: ['Chypre', 'Floreale'] },
@@ -206,7 +243,7 @@ export const members: Member[] = [
   { id: 'm3', handle: 'vetiver_e_sale', city: 'Genova', memberSince: '2022', salesCompleted: 11, rating: 4.8, reviewCount: 10, verificationsPassed: 4, identityVerified: true, lastSeen: 'ieri', bio: 'Profumi marini e legnosi, possibilmente fuori dal coro.', favouriteFamilies: ['Legnoso', 'Aromatico'] },
   { id: 'm4', handle: 'ambraoud.to', city: 'Torino', memberSince: '2020', salesCompleted: 52, rating: 4.85, reviewCount: 47, verificationsPassed: 18, identityVerified: true, lastSeen: '2 giorni fa', bio: 'Oud, resine e vecchi batch. Rispondo sempre entro sera.', favouriteFamilies: ['Ambrato', 'Legnoso'] },
   { id: 'm5', handle: 'fiordinotte', city: 'Firenze', memberSince: '2023', salesCompleted: 6, rating: 5, reviewCount: 6, verificationsPassed: 2, identityVerified: true, lastSeen: 'oggi', bio: 'Tuberose e fiori bianchi. Sto alleggerendo la collezione.', favouriteFamilies: ['Floreale', 'Gourmand'] },
-  { id: 'm6', handle: 'iris.nera', city: 'Bologna', memberSince: '2026', salesCompleted: 1, rating: 5, reviewCount: 1, verificationsPassed: 1, identityVerified: true, lastSeen: 'oggi', bio: 'Nuova nel marketplace, nella community dal primo giorno.', favouriteFamilies: ['Fruttato', 'Muschiato'] },
+  { id: 'm6', handle: 'riccardo.siragusa', name: 'Riccardo Siragusa', city: 'Bologna', memberSince: '2026', salesCompleted: 1, rating: 5, reviewCount: 1, verificationsPassed: 1, identityVerified: true, lastSeen: 'oggi', bio: 'Fondatore di Scent House. Legni scuri, spezie e qualche gourmand ben fatto.', favouriteFamilies: ['Legnoso', 'Cuoio'] },
 ]
 
 /** The signed-in member in the prototype. A new seller, so limits and automatic checks are visible. */
@@ -243,7 +280,7 @@ export const reviews: Review[] = [
   { id: 'r5', memberId: 'm3', author: 'giulia.iris', role: 'venditore', rating: 5, date: '2026-08-14', text: 'Acquirente puntuale, ha confermato la ricezione subito.' },
   { id: 'r6', memberId: 'm5', author: 'vetiver_e_sale', role: 'acquirente', rating: 5, date: '2026-10-18', text: 'Comunicazione chiara, flacone ben protetto.' },
   { id: 'r7', memberId: 'm6', author: 'ambraoud.to', role: 'acquirente', rating: 5, date: '2026-10-12', text: 'Prima vendita e già impeccabile: foto chiare e flacone identico.' },
-  { id: 'r8', memberId: 'm1', author: 'iris.nera', role: 'acquirente', rating: 5, date: '2026-11-20', text: 'Gentilissima, ha risposto a ogni domanda sul batch.' },
+  { id: 'r8', memberId: 'm1', author: 'riccardo.siragusa', role: 'acquirente', rating: 5, date: '2026-11-20', text: 'Gentilissima, ha risposto a ogni domanda sul batch.' },
   { id: 'r9', memberId: 'm4', author: 'vetiver_e_sale', role: 'acquirente', rating: 5, date: '2026-11-08', text: 'Pacco a prova di bomba, livello identico alle foto.' },
 ]
 
@@ -268,7 +305,7 @@ export function viewListing(l: Listing): ListingView {
 export const allListings = (): ListingView[] => listings.map(viewListing)
 export const recentListings = (n: number) => [...allListings()].sort((a, b) => b.listedAt.localeCompare(a.listedAt)).slice(0, n)
 
-export const brands = Array.from(new Set(catalogue.map((c) => c.brand))).sort((a, b) => indexLetter(a).localeCompare(indexLetter(b)) || a.localeCompare(b))
+export const brands = Array.from(new Set(catalogue.map((c) => c.brand))).sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
 export const allNotes = Array.from(new Set(catalogue.flatMap((c) => c.notes))).sort()
 export const sizes = Array.from(new Set(catalogue.map((c) => c.sizeMl))).sort((a, b) => a - b)
 
@@ -338,8 +375,17 @@ export function priceReference(catalogueId: string, fillPercent: number) {
 export const formatEUR = (n: number) =>
   new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n)
 
+/**
+ * Image CDN URL. Product photos (perfumes/…) are never cropped: they keep the bottle whole on white,
+ * and the page shows them with object-fit: contain (see styles.css).
+ */
 export const imageUrl = (file: string, w: number, h?: number) =>
-  `/.netlify/images?url=/img/${file}&w=${w}${h ? `&h=${h}&fit=cover` : ''}&fm=webp&q=78`
+  file.startsWith('perfumes/')
+    ? `/.netlify/images?url=/img/${file}&w=${w}&fm=webp&q=82`
+    : `/.netlify/images?url=/img/${file}&w=${w}${h ? `&h=${h}&fit=cover` : ''}&fm=webp&q=78`
+
+/** First catalogue photo of a list of ids, for editorial content. */
+export const imageOf = (catalogueId: string) => getCatalogueEntry(catalogueId)?.image ?? 'perfumes/9828.jpg'
 
 // ——— Orders: one demo order for every state described in chapter 5 ———
 
@@ -520,10 +566,11 @@ export interface WardrobeItem {
 }
 
 export const wardrobe: WardrobeItem[] = [
-  { catalogueId: 'byredo-gypsy-water-100', addedVia: 'codice a barre', fillPercent: 60 },
-  { catalogueId: 'profumum-acqua-sale-100', addedVia: 'codice a barre', fillPercent: 70 },
-  { catalogueId: 'nishane-hacivat-100', addedVia: 'manuale', fillPercent: 95 },
-  { catalogueId: 'jhag-not-a-perfume-100', addedVia: 'manuale', fillPercent: 40 },
+  { catalogueId: 'bjork-faluroed-50', addedVia: 'codice a barre', fillPercent: 85 },
+  { catalogueId: 'unique-beverly-hills-100', addedVia: 'codice a barre', fillPercent: 70 },
+  { catalogueId: 'gleam-golden-star-50', addedVia: 'codice a barre', fillPercent: 90 },
+  { catalogueId: 'unifrom-dawn-10', addedVia: 'manuale', fillPercent: 60 },
+  { catalogueId: 'crivelli-oud-maracuja-50', addedVia: 'codice a barre', fillPercent: 75 },
 ]
 
 // ——— Community requests (ch. 4.4 and 5.3) ———
@@ -567,7 +614,7 @@ export interface Article {
 
 export const articles: Article[] = [
   {
-    id: 'come-leggere-un-codice-di-lotto', section: 'Cultura dello scambio', title: 'Come leggere un codice di lotto', author: 'Redazione Scent House', date: '28 nov 2026', minutes: 6, image: 'verification.png',
+    id: 'come-leggere-un-codice-di-lotto', section: 'Cultura dello scambio', title: 'Come leggere un codice di lotto', author: 'Redazione Scent House', date: '28 nov 2026', minutes: 6, image: 'perfumes/12201.jpg',
     excerpt: 'Dove si trova, che cosa dice sull’anno di produzione e perché è la prima foto che chiediamo a chi vende.', catalogueIds: ['lelabo-santal33-100', 'creed-aventus-100'],
     body: [
       'Il codice di lotto è una breve sequenza di lettere e numeri stampata o incisa sul fondo del flacone, sulla confezione o su entrambi. Serve al marchio per risalire alla produzione: in quale stabilimento, in che periodo, con quali materie prime.',
@@ -576,7 +623,7 @@ export const articles: Article[] = [
     ],
   },
   {
-    id: 'baccarat-rouge-540-il-piu-copiato', section: 'Cultura olfattiva', title: 'Baccarat Rouge 540, perché è il più copiato', author: 'Redazione Scent House', date: '25 nov 2026', minutes: 5, image: 'bottle-8.png',
+    id: 'baccarat-rouge-540-il-piu-copiato', section: 'Cultura olfattiva', title: 'Baccarat Rouge 540, perché è il più copiato', author: 'Redazione Scent House', date: '25 nov 2026', minutes: 5, image: 'perfumes/46066.jpg',
     excerpt: 'Il successo sui social, i falsi in circolazione e i dettagli del flacone che li tradiscono.', catalogueIds: ['mfk-br540-extrait-70'],
     body: [
       'Pochi profumi hanno attraversato i social come Baccarat Rouge 540: zafferano, ambra e un accordo legnoso-zuccherino riconoscibile a metri di distanza. Più un profumo è desiderato, più circolano copie.',
@@ -584,7 +631,7 @@ export const articles: Article[] = [
     ],
   },
   {
-    id: 'il-prezzo-giusto-di-un-flacone-usato', section: 'Cultura dello scambio', title: 'Il prezzo giusto di un flacone usato', author: 'Redazione Scent House', date: '22 nov 2026', minutes: 4, image: 'bottle-5.png',
+    id: 'il-prezzo-giusto-di-un-flacone-usato', section: 'Cultura dello scambio', title: 'Il prezzo giusto di un flacone usato', author: 'Redazione Scent House', date: '22 nov 2026', minutes: 4, image: 'perfumes/9828.jpg',
     excerpt: 'Livello, scatola, conservazione: come si costruisce l’intervallo che ti proponiamo quando vendi.', catalogueIds: [],
     body: [
       'Chi vende abitualmente toglie dal prezzo del nuovo tra il 20 e il 40 per cento, poi ragiona sul liquido rimasto. È lo stesso punto di partenza del riferimento che proponiamo.',
@@ -592,7 +639,7 @@ export const articles: Article[] = [
     ],
   },
   {
-    id: 'naso-a-naso-con-un-profumiere-indipendente', section: 'Brand e persone', title: 'Naso a naso: tre domande a un profumiere indipendente', author: 'Redazione Scent House', date: '18 nov 2026', minutes: 7, image: 'bottle-6.png',
+    id: 'naso-a-naso-con-un-profumiere-indipendente', section: 'Brand e persone', title: 'Naso a naso: tre domande a un profumiere indipendente', author: 'Redazione Scent House', date: '18 nov 2026', minutes: 7, image: 'perfumes/45475.jpg',
     excerpt: 'Come nasce una fragranza in un piccolo laboratorio, e perché la nicchia italiana è così vivace.', catalogueIds: ['orto-parisi-terroni-50', 'profumum-acqua-sale-100'],
     body: [
       'Nei piccoli laboratori una fragranza può richiedere anni di prove. Le materie prime si scelgono una per una, spesso direttamente dai produttori.',
@@ -600,7 +647,7 @@ export const articles: Article[] = [
     ],
   },
   {
-    id: 'le-famiglie-olfattive-spiegate-semplici', section: 'Cultura olfattiva', title: 'Le famiglie olfattive, spiegate semplici', author: 'Redazione Scent House', date: '14 nov 2026', minutes: 8, image: 'bottle-1.png',
+    id: 'le-famiglie-olfattive-spiegate-semplici', section: 'Cultura olfattiva', title: 'Le famiglie olfattive, spiegate semplici', author: 'Redazione Scent House', date: '14 nov 2026', minutes: 8, image: 'perfumes/44174.jpg',
     excerpt: 'Agrumati, chypre, ambrati, gourmand: una mappa per orientarsi prima di comprare al buio.', catalogueIds: ['nishane-hacivat-100', 'malle-portrait-100'],
     body: [
       'Le famiglie olfattive sono un modo per raggruppare profumi che condividono un’ossatura. Un chypre si regge su bergamotto, muschio di quercia e patchouli; un ambrato su resine calde e vaniglia.',
@@ -608,7 +655,7 @@ export const articles: Article[] = [
     ],
   },
   {
-    id: 'la-collezione-di-nasodiroma', section: 'Community', title: 'La collezione di nasodiroma', author: 'nasodiroma', date: '10 nov 2026', minutes: 5, image: 'bottle-7.png',
+    id: 'la-collezione-di-nasodiroma', section: 'Community', title: 'La collezione di nasodiroma', author: 'nasodiroma', date: '10 nov 2026', minutes: 5, image: 'perfumes/15294.jpg',
     excerpt: 'Settanta flaconi, tre regole di conservazione e il profumo che non venderà mai.', catalogueIds: ['amouage-interlude-man-100'],
     body: [
       'Conservo tutto al buio, in scatola, lontano da sbalzi di temperatura. È la prima domanda che faccio quando compro usato.',
@@ -651,9 +698,9 @@ export const forumThreads: ForumThread[] = [
     ],
   },
   {
-    id: 'primo-profumo-di-nicchia', category: 'Consigli', title: 'Primo profumo di nicchia: da dove partire?', author: 'iris.nera', createdAt: '28 nov 2026', lastActivity: 'ieri',
+    id: 'primo-profumo-di-nicchia', category: 'Consigli', title: 'Primo profumo di nicchia: da dove partire?', author: 'riccardo.siragusa', createdAt: '28 nov 2026', lastActivity: 'ieri',
     posts: [
-      { author: 'iris.nera', date: '28 nov', text: 'Mi piacciono i fruttati luminosi ma non troppo dolci. Budget sui 150 €.' },
+      { author: 'riccardo.siragusa', date: '28 nov', text: 'Mi piacciono i fruttati luminosi ma non troppo dolci. Budget sui 150 €.' },
       { author: 'fiordinotte', date: '28 nov', text: 'Prova Erba Pura di Sospiro o Mango Skin di Vilhelm. Meglio ancora: compra un usato al 70% e risparmi.' },
     ],
   },
@@ -693,7 +740,9 @@ export const memberChat: ChatMessage[] = [
 export interface ScentEvent {
   id: string
   title: string
-  format: 'Degustazione' | 'Workshop' | 'Percorso olfattivo' | 'Incontro con il marchio'
+  format: 'Degustazione' | 'Workshop' | 'Percorso olfattivo' | 'Incontro con il marchio' | 'Incontro della community'
+  /** ISO date (YYYY-MM-DD), used by the calendar. */
+  day: string
   date: string
   time: string
   city: string
@@ -704,13 +753,17 @@ export interface ScentEvent {
   /** Members with the membership get early access to tickets. */
   memberPresale: boolean
   description: string
-  image: string
+  /** Bottles presented at the event (catalogue ids): their photos illustrate it. */
+  catalogueIds: string[]
 }
 
 export const events: ScentEvent[] = [
-  { id: 'cocktail-e-chypre-milano', title: 'Cocktail e chypre', format: 'Degustazione', date: '13 dic 2026', time: '19:00', city: 'Milano', venue: 'Bar partner in zona Brera', price: 35, seats: 24, seatsLeft: 6, memberPresale: true, description: 'Quattro cocktail abbinati a quattro chypre del catalogo, guidati da un bartender e da un nostro specialista.', image: 'bottle-2.png' },
-  { id: 'crea-il-tuo-profumo-roma', title: 'Crea il tuo profumo', format: 'Workshop', date: '18 gen 2027', time: '15:00', city: 'Roma', venue: 'Laboratorio di profumeria artigianale', price: 90, seats: 12, seatsLeft: 12, memberPresale: true, description: 'Con un profumiere, componi una fragranza da 30 ml partendo da teste, cuori e fondi.', image: 'bottle-6.png' },
-  { id: 'percorso-resine-torino', title: 'Viaggio tra le resine', format: 'Percorso olfattivo', date: '8 feb 2027', time: '18:30', city: 'Torino', venue: 'Spazio partner, centro', price: 25, seats: 30, seatsLeft: 30, memberPresale: false, description: 'Incenso, mirra, labdano e benzoino: dalla materia prima al flacone, con le blotter in mano.', image: 'bottle-7.png' },
+  { id: 'cocktail-e-chypre-milano', title: 'Cocktail e chypre', format: 'Degustazione', day: '2026-12-13', date: '13 dic 2026', time: '19:00', city: 'Milano', venue: 'Bar partner in zona Brera', price: 35, seats: 24, seatsLeft: 6, memberPresale: true, description: 'Quattro cocktail abbinati a quattro chypre del catalogo, guidati da un bartender e da un nostro specialista.', catalogueIds: ['malle-portrait-100', 'creed-aventus-100', 'nishane-hacivat-100'] },
+  { id: 'maison-crivelli-milano', title: 'Le Extrait di Maison Crivelli', format: 'Incontro con il marchio', day: '2026-12-17', date: '17 dic 2026', time: '18:30', city: 'Milano', venue: 'Showroom partner, Porta Venezia', price: 20, seats: 30, seatsLeft: 11, memberPresale: true, description: 'La maison racconta Oud Maracujá e Cuir InfraRouge: dalle materie prime alla concentrazione del 32%.', catalogueIds: ['crivelli-oud-maracuja-50', 'crivelli-cuir-infrarouge-50', 'crivelli-hibiscus-mahajad-100'] },
+  { id: 'scambio-dal-vivo-bologna', title: 'Scambio dal vivo', format: 'Incontro della community', day: '2027-01-09', date: '9 gen 2027', time: '16:00', city: 'Bologna', venue: 'Libreria partner, centro', price: 0, seats: 40, seatsLeft: 22, memberPresale: false, description: 'Porta un flacone del tuo guardaroba, annusa quelli degli altri e impara a leggere un codice di lotto con gli specialisti.', catalogueIds: ['bjork-faluroed-50', 'unique-beverly-hills-100', 'unifrom-dawn-10'] },
+  { id: 'crea-il-tuo-profumo-roma', title: 'Crea il tuo profumo', format: 'Workshop', day: '2027-01-18', date: '18 gen 2027', time: '15:00', city: 'Roma', venue: 'Laboratorio di profumeria artigianale', price: 90, seats: 12, seatsLeft: 12, memberPresale: true, description: 'Con un profumiere, componi una fragranza da 30 ml partendo da teste, cuori e fondi.', catalogueIds: ['profumum-olibanum-100', 'profumum-acqua-sale-100'] },
+  { id: 'gourmand-napoli', title: 'Miele, vaniglia e caffè', format: 'Degustazione', day: '2027-01-30', date: '30 gen 2027', time: '19:00', city: 'Napoli', venue: 'Pasticceria partner, Chiaia', price: 30, seats: 20, seatsLeft: 20, memberPresale: true, description: 'Tre profumi gourmand abbinati a tre dolci: Oro e Miele, Espresso Please e Bee.', catalogueIds: ['giardini-oro-e-miele-100', 'gleam-espresso-please-50', 'zoologist-bee-60'] },
+  { id: 'percorso-resine-torino', title: 'Viaggio tra le resine', format: 'Percorso olfattivo', day: '2027-02-08', date: '8 feb 2027', time: '18:30', city: 'Torino', venue: 'Spazio partner, centro', price: 25, seats: 30, seatsLeft: 30, memberPresale: false, description: 'Incenso, mirra, labdano e benzoino: dalla materia prima al flacone, con le blotter in mano.', catalogueIds: ['profumum-ambra-aurea-100', 'amouage-interlude-man-100', 'artisan-passage-denfer-100'] },
 ]
 
 // ——— Newsletter (ch. 4.3 and 6) ———

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Heart, Menu, Search, User } from 'lucide-react'
-import { useState } from 'react'
+import { Heart, Menu, Moon, Search, Sun, User } from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { NewsletterForm } from '@/components/newsletter'
 import { Button } from '@/components/ui/button'
@@ -21,14 +21,47 @@ const mainNav = [
 
 const signIn = () =>
   toast('Accesso e registrazione', {
-    description: 'Nel prototipo sei già entrato come iris.nera. Sfogliare il sito non richiede la registrazione: serve per acquistare, vendere e scrivere nel forum.',
+    description: 'Nel prototipo sei già entrato come Riccardo Siragusa. Sfogliare il sito non richiede la registrazione: serve per acquistare, vendere e scrivere nel forum.',
   })
 
-export function Wordmark({ className = '', size = 'md' }: { className?: string; size?: 'md' | 'lg' }) {
+/** Silver (light) or night blue (dark). Saved in the browser; applied before paint by the script in __root. */
+const subscribeTheme = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  return () => observer.disconnect()
+}
+
+export function ThemeToggle({ className }: { className?: string }) {
+  const dark = useSyncExternalStore(subscribeTheme, () => document.documentElement.classList.contains('dark'), () => false)
+  const toggle = () => {
+    const next = !dark
+    document.documentElement.classList.toggle('dark', next)
+    try {
+      localStorage.setItem('sh-theme', next ? 'notte' : 'argento')
+    } catch {
+      // Private mode: the choice simply isn't remembered.
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={dark}
+      aria-label={dark ? 'Passa alla modalità argento' : 'Passa alla modalità notte'}
+      className={cn('inline-flex h-9 items-center gap-2 rounded-full border border-border px-3 text-xs font-medium hover:border-foreground', className)}
+    >
+      {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      <span className="hidden lg:inline">{dark ? 'Argento' : 'Notte'}</span>
+    </button>
+  )
+}
+
+export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <Link to="/" className={cn('inline-flex items-center gap-3', className)} aria-label="Scent House, home">
-      <img src={imageUrl('logo-monogram.png', 120)} alt="" className={size === 'lg' ? 'h-14 w-auto' : 'h-9 w-auto sm:h-10'} />
-      <span className={cn('font-display uppercase', size === 'lg' ? 'text-3xl tracking-[0.28em]' : 'text-lg tracking-[0.18em] sm:text-2xl sm:tracking-[0.28em]')}>Scent House</span>
+      <img src={imageUrl('logo-monogram-navy.png', 120)} alt="" className="h-9 w-auto dark:hidden" />
+      <img src={imageUrl('logo-monogram.png', 120)} alt="" className="hidden h-9 w-auto dark:block" />
+      <span className="font-display text-sm font-bold tracking-[0.2em] uppercase sm:text-lg sm:tracking-[0.32em]">Scent House</span>
     </Link>
   )
 }
@@ -64,7 +97,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
-      <div className="mx-auto flex max-w-content items-center gap-4 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-content items-center gap-2 px-3 py-3 sm:gap-4 sm:px-6">
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Apri menu">
@@ -73,17 +106,17 @@ export function SiteHeader() {
           </SheetTrigger>
           <SheetContent side="left" className="w-80">
             <SheetHeader>
-              <SheetTitle className="font-display text-xl tracking-[0.25em] uppercase">Scent House</SheetTitle>
+              <SheetTitle className="font-display text-lg font-bold tracking-[0.3em] uppercase">Scent House</SheetTitle>
               <SheetDescription>La casa della profumeria di nicchia</SheetDescription>
             </SheetHeader>
             <nav className="flex flex-col gap-1 px-4" aria-label="Menu mobile">
-              <Link to="/" className="font-display border-b border-border py-3 text-2xl">Home</Link>
+              <Link to="/" className="font-display border-b border-border py-3 text-xl font-semibold">Home</Link>
               {mainNav.map((l) => (
-                <Link key={l.label} to={l.to} className="font-display border-b border-border py-3 text-2xl">
+                <Link key={l.label} to={l.to} className="font-display border-b border-border py-3 text-xl font-semibold">
                   {l.label}
                 </Link>
               ))}
-              <Button variant="outline" className="mt-6 rounded-none" onClick={signIn}>Accedi · Registrati</Button>
+              <Button variant="outline" className="mt-6 rounded-full" onClick={signIn}>Accedi · Registrati</Button>
             </nav>
           </SheetContent>
         </Sheet>
@@ -91,14 +124,15 @@ export function SiteHeader() {
         <Wordmark className="shrink-0" />
         <HeaderSearch className="hidden flex-1 md:block lg:mx-6" />
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1.5">
+          <ThemeToggle />
           <Button variant="ghost" size="icon" className="hidden sm:inline-flex" asChild aria-label="Lista dei desideri">
             <Link to="/area-personale" search={{ sezione: 'desideri' }}><Heart /></Link>
           </Button>
           <Button variant="ghost" size="icon" asChild aria-label="Area personale">
             <Link to="/area-personale"><User /></Link>
           </Button>
-          <Button variant="outline" size="sm" className="ml-1 hidden rounded-full sm:inline-flex" onClick={signIn}>
+          <Button variant="outline" size="sm" className="hidden rounded-full xl:inline-flex" onClick={signIn}>
             Accedi · Registrati
           </Button>
         </div>
@@ -113,14 +147,14 @@ export function SiteHeader() {
               to={l.to}
               aria-current={isActive(l.match) ? 'page' : undefined}
               className={cn(
-                'shrink-0 border-b-2 px-3 py-3 text-sm whitespace-nowrap transition-colors motion-reduce:transition-none',
-                isActive(l.match) ? 'border-bronze text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+                'shrink-0 border-b-2 px-3 py-3 text-[0.8rem] font-medium tracking-[0.08em] whitespace-nowrap uppercase transition-colors motion-reduce:transition-none',
+                isActive(l.match) ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >
               {l.label}
             </Link>
           ))}
-          <Link to="/vendi" className="ml-auto hidden shrink-0 rounded-full bg-primary px-4 py-1.5 text-sm text-primary-foreground hover:bg-primary/90 sm:inline-block">
+          <Link to="/vendi" className="ml-auto hidden shrink-0 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold tracking-[0.08em] text-primary-foreground uppercase hover:bg-primary/90 lg:inline-block">
             Vendi un flacone
           </Link>
         </div>
@@ -134,25 +168,26 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-border bg-card">
+    <footer className="mt-24 bg-primary text-primary-foreground">
       <div className="mx-auto grid max-w-content gap-12 px-4 py-16 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
-        <div className="space-y-4">
-          <Wordmark />
-          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+        <div className="space-y-5">
+          <img src={imageUrl('logo-full.png', 400)} alt="Scent House" className="h-24 w-auto dark:hidden" />
+          <img src={imageUrl('logo-full-navy.png', 400)} alt="Scent House" className="hidden h-24 w-auto dark:block" />
+          <p className="max-w-sm text-sm leading-relaxed opacity-75">
             La casa degli appassionati italiani di profumeria di nicchia: magazine, forum, database e un marketplace dove i flaconi
             cambiano casa con regole condivise.
           </p>
         </div>
         <FooterCol title="Scent House" links={[['News', '/news'], ['Forum', '/forum'], ['Database profumi', '/profumi'], ['Eventi', '/eventi']]} />
-        <FooterCol title="Marketplace" links={[['Esplora', '/marketplace'], ['Richieste', '/richieste'], ['Vendi', '/vendi'], ['Schermate della tesi', '/schermate']]} />
+        <FooterCol title="Marketplace" links={[['Esplora', '/marketplace'], ['Richieste', '/richieste'], ['Vendi', '/vendi'], ['Schermate della tesi', '/schermate'], ['Crediti immagini', '/crediti']]} />
         <div>
-          <p className="eyebrow mb-4 text-muted-foreground">Newsletter</p>
+          <p className="eyebrow mb-4 opacity-70">Newsletter</p>
           <NewsletterForm compact />
         </div>
       </div>
-      <div className="border-t border-border">
-        <p className="mx-auto max-w-content px-4 py-6 text-xs text-muted-foreground sm:px-6">
-          © 2026 Scent House · Prototipo di tesi · Vendita tra privati · Pagamenti gestiti da un fornitore autorizzato · Prezzi di listino indicativi
+      <div className="border-t border-primary-foreground/15">
+        <p className="mx-auto max-w-content px-4 py-6 text-xs opacity-60 sm:px-6">
+          © 2026 Scent House · Prototipo di tesi, non commerciale · Foto dei flaconi dei rispettivi marchi, fonte Fragrantica · Prezzi di listino indicativi
         </p>
       </div>
     </footer>
@@ -162,11 +197,11 @@ export function SiteFooter() {
 function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
   return (
     <div>
-      <p className="eyebrow mb-4 text-muted-foreground">{title}</p>
+      <p className="eyebrow mb-4 opacity-70">{title}</p>
       <ul className="space-y-2.5 text-sm">
         {links.map(([label, href]) => (
           <li key={label}>
-            <a href={href} className="hover:text-bronze">{label}</a>
+            <a href={href} className="opacity-85 hover:opacity-100">{label}</a>
           </li>
         ))}
       </ul>

@@ -36,6 +36,14 @@ All stub data currently lives in `src/lib/fixtures.ts`. Each milestone replaces 
 - Chapter 5 states for screenshots: seller onboarding, review status, returned listing, seller shipping to verification, fake and non-conforming outcomes, 48-hour decision, rating, dispute with photo comparison; `/schermate` lists them all.
 - Checkout shows protection fee (5%) and service fee (0,70 €) on separate lines.
 
+## ✅ Milestone 1d — Real photos, contemporary style, light/dark (done)
+- All imagery is real: 93 bottle photos on white (source Fragrantica, listed on `/crediti`); AI images and the animated hero removed. Site is `noindex` (meta, `robots.txt`, `X-Robots-Tag`).
+- Style: Archivo (bold grotesque, uppercase page titles) + DM Sans; silver light mode by default, night-blue dark mode via the header switch (`sh-theme` in localStorage, applied before paint).
+- Home in the Dover Street Parfums Market manner: one poster headline and the new arrivals.
+- Database ordered by brand (34 brands, 2–3 perfumes each) with filters: text, brand, family, concentration, max price.
+- Events with a monthly calendar. Seller levels: Affidabile up to 300 €, Esperto from 10 sales.
+- Demo user is Riccardo Siragusa; wardrobe: Faluröd, Beverly Hills Exclusive, Saffron Addiction (Golden Star), Dawn, Oud Maracujá.
+
 ## Milestone 2 — Data model & catalogue
 - Drizzle schema in `db/schema.ts`: `catalogue_entries`, `catalogue_requests`, `listings`, `listing_photos`, `members`, `orders`, `order_legs` (shipments), `verifications`, `disputes`, `dispute_messages`, `reviews`, `wishlist_items`, `collection_items`, `saved_searches`, `conversations`, `messages`, `notifications`, `platform_settings` (single row: seller commission %, buyer protection fixed + %, verification fee, high-value threshold, dispute window hours, min fill %, min photos, seller level limits, high-risk brands).
 - Seed the catalogue; swap fixtures for loaders/server functions on home, search, listing pages.

@@ -28,7 +28,8 @@ function MemberPage() {
       <header className="mt-8 grid gap-8 border-b border-border pb-10 md:grid-cols-[auto_1fr_auto] md:items-center">
         <div className="font-display grid size-24 place-items-center rounded-full bg-accent text-5xl uppercase">{m.handle[0]}</div>
         <div>
-          <h1 className="text-5xl">{m.handle}</h1>
+          <h1 className="text-5xl">{m.name ?? m.handle}</h1>
+          {m.name && <p className="mt-1 text-sm text-muted-foreground">@{m.handle}</p>}
           <p className="mt-2 text-sm text-muted-foreground">{m.city} · membro dal {m.memberSince} · famiglie preferite: {m.favouriteFamilies.join(', ')}</p>
           <p className="mt-3 max-w-xl">{m.bio}</p>
           <p className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">

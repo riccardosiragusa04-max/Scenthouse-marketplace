@@ -8,3 +8,9 @@
   command = "npm run dev"
   targetPort = 3000
   port = 8888
+
+# Thesis prototype: keep out of search engines (third-party product photos)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noimageindex"

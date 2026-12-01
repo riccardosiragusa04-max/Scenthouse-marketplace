@@ -43,8 +43,8 @@ function PersonalArea() {
   return (
     <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6 md:pt-14">
       <p className="eyebrow mb-3 text-muted-foreground">Area personale</p>
-      <h1 className="text-5xl sm:text-6xl">Ciao, {me.handle}</h1>
-      <p className="mt-3 text-sm text-muted-foreground">Membro dal {me.memberSince} · {me.city}</p>
+      <h1 className="text-5xl sm:text-6xl">Ciao, {me.name?.split(' ')[0] ?? me.handle}</h1>
+      <p className="mt-3 text-sm text-muted-foreground">{me.name} · @{me.handle} · membro dal {me.memberSince} · {me.city}</p>
 
       <Tabs value={sezione ?? 'venditore'} onValueChange={(v) => navigate({ search: { sezione: v as Section }, replace: true })} className="mt-10">
         <TabsList className="mb-8 flex h-auto flex-wrap rounded-none">
@@ -295,9 +295,9 @@ function WardrobePanel() {
           const c = getCatalogueEntry(w.catalogueId)!
           return (
             <li key={w.catalogueId}>
-              <img src={imageUrl(c.image, 400, 500)} alt="" className="aspect-[4/5] w-full object-cover" loading="lazy" />
+              <img src={imageUrl(c.image, 400)} alt={`${c.brand} ${c.name}`} className="aspect-[3/4] w-full border border-border" loading="lazy" />
               <p className="eyebrow mt-3 text-muted-foreground">{c.brand}</p>
-              <p className="font-display text-xl">{c.name}</p>
+              <Link to="/profumi/$perfumeId" params={{ perfumeId: c.id }} className="font-display text-lg font-semibold hover:underline">{c.name}</Link>
               <p className="text-xs text-muted-foreground">≈ {mlLeft(c.sizeMl, w.fillPercent)} ml · aggiunto con {w.addedVia}</p>
               <Button asChild variant="outline" size="sm" className="mt-3 rounded-none">
                 <Link to="/vendi" search={{ catalogo: c.id }}><Check /> Vendi questo</Link>

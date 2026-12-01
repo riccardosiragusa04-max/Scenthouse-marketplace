@@ -5,7 +5,12 @@ import { cn } from '@/lib/utils'
 
 /** The Scent House monogram (SH with a bottle), from the brand logo. Also the verification seal. */
 export function LogoMark({ className }: { className?: string }) {
-  return <img src={imageUrl('logo-monogram.png', 96)} alt="" aria-hidden className={cn('object-contain', className)} />
+  return (
+    <>
+      <img src={imageUrl('logo-monogram-navy.png', 96)} alt="" aria-hidden className={cn('object-contain dark:hidden', className)} />
+      <img src={imageUrl('logo-monogram.png', 96)} alt="" aria-hidden className={cn('hidden object-contain dark:inline-block', className)} />
+    </>
+  )
 }
 
 export function TrustBadge({ kind, className }: { kind: 'verified' | 'scheduled' | 'box' | 'receipt'; className?: string }) {
@@ -54,14 +59,13 @@ export function ListingCard({ listing, priority = false }: { listing: ListingVie
       params={{ listingId: listing.id }}
       className="group block focus-visible:outline-none"
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-secondary">
+      <div className="relative aspect-[4/5] overflow-hidden bg-product">
         <img
-          src={imageUrl(perfume.image, 640, 800)}
-          srcSet={`${imageUrl(perfume.image, 400, 500)} 400w, ${imageUrl(perfume.image, 640, 800)} 640w`}
+          src={imageUrl(perfume.image, 375)}
           sizes="(min-width: 1024px) 25vw, 50vw"
           alt={`${perfume.brand} ${perfume.name}, flacone in vendita`}
           loading={priority ? 'eager' : 'lazy'}
-          className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transition-none"
+          className="size-full p-[10%] transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none"
         />
         <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
           {listing.verified ? <TrustBadge kind="verified" /> : automatic && <TrustBadge kind="scheduled" />}
@@ -70,7 +74,7 @@ export function ListingCard({ listing, priority = false }: { listing: ListingVie
       </div>
       <div className="mt-4 space-y-1.5 px-0.5">
         <p className="eyebrow text-muted-foreground">{perfume.brand}</p>
-        <h3 className="font-display text-xl leading-tight">{perfume.name}</h3>
+        <h3 className="font-display text-lg leading-tight">{perfume.name}</h3>
         <p className="text-xs text-muted-foreground">
           {perfume.concentration} · {perfume.sizeMl} ml · {listing.condition}
         </p>

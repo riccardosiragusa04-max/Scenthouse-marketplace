@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AreaPersonaleRouteImport } from './routes/area-personale'
 import { Route as CercaRouteImport } from './routes/cerca'
+import { Route as CreditiRouteImport } from './routes/crediti'
 import { Route as EventiRouteImport } from './routes/eventi'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as RichiesteRouteImport } from './routes/richieste'
@@ -41,6 +42,11 @@ const AreaPersonaleRoute = AreaPersonaleRouteImport.update({
 const CercaRoute = CercaRouteImport.update({
   id: '/cerca',
   path: '/cerca',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreditiRoute = CreditiRouteImport.update({
+  id: '/crediti',
+  path: '/crediti',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EventiRoute = EventiRouteImport.update({
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/area-personale': typeof AreaPersonaleRoute
   '/cerca': typeof CercaRoute
+  '/crediti': typeof CreditiRoute
   '/eventi': typeof EventiRoute
   '/marketplace': typeof MarketplaceRoute
   '/richieste': typeof RichiesteRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/area-personale': typeof AreaPersonaleRoute
   '/cerca': typeof CercaRoute
+  '/crediti': typeof CreditiRoute
   '/eventi': typeof EventiRoute
   '/marketplace': typeof MarketplaceRoute
   '/richieste': typeof RichiesteRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/area-personale': typeof AreaPersonaleRoute
   '/cerca': typeof CercaRoute
+  '/crediti': typeof CreditiRoute
   '/eventi': typeof EventiRoute
   '/marketplace': typeof MarketplaceRoute
   '/richieste': typeof RichiesteRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/'
     | '/area-personale'
     | '/cerca'
+    | '/crediti'
     | '/eventi'
     | '/marketplace'
     | '/richieste'
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/'
     | '/area-personale'
     | '/cerca'
+    | '/crediti'
     | '/eventi'
     | '/marketplace'
     | '/richieste'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/'
     | '/area-personale'
     | '/cerca'
+    | '/crediti'
     | '/eventi'
     | '/marketplace'
     | '/richieste'
@@ -247,6 +259,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AreaPersonaleRoute: typeof AreaPersonaleRoute
   CercaRoute: typeof CercaRoute
+  CreditiRoute: typeof CreditiRoute
   EventiRoute: typeof EventiRoute
   MarketplaceRoute: typeof MarketplaceRoute
   RichiesteRoute: typeof RichiesteRoute
@@ -285,6 +298,13 @@ declare module '@tanstack/react-router' {
       path: '/cerca'
       fullPath: '/cerca'
       preLoaderRoute: typeof CercaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/crediti': {
+      id: '/crediti'
+      path: '/crediti'
+      fullPath: '/crediti'
+      preLoaderRoute: typeof CreditiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/eventi': {
@@ -399,6 +419,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AreaPersonaleRoute: AreaPersonaleRoute,
   CercaRoute: CercaRoute,
+  CreditiRoute: CreditiRoute,
   EventiRoute: EventiRoute,
   MarketplaceRoute: MarketplaceRoute,
   RichiesteRoute: RichiesteRoute,
