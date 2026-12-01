@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Heart, Menu, Moon, Search, Sun, User } from 'lucide-react'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { NewsletterForm } from '@/components/newsletter'
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,14 @@ const subscribeTheme = (onChange: () => void) => {
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
+  // Re-applies the saved choice after hydration, in case anything reset the <html> classes.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('sh-theme') === 'notte') document.documentElement.classList.add('dark')
+    } catch {
+      // Storage unavailable: stay on the default (silver).
+    }
+  }, [])
   const dark = useSyncExternalStore(subscribeTheme, () => document.documentElement.classList.contains('dark'), () => false)
   const toggle = () => {
     const next = !dark
@@ -61,7 +69,7 @@ export function Wordmark({ className = '' }: { className?: string }) {
     <Link to="/" className={cn('inline-flex items-center gap-3', className)} aria-label="Scent House, home">
       <img src={imageUrl('logo-monogram-navy.png', 120)} alt="" className="h-9 w-auto dark:hidden" />
       <img src={imageUrl('logo-monogram.png', 120)} alt="" className="hidden h-9 w-auto dark:block" />
-      <span className="font-display text-sm font-bold tracking-[0.2em] uppercase sm:text-lg sm:tracking-[0.32em]">Scent House</span>
+      <span className="font-logo text-lg tracking-[0.2em] sm:text-2xl sm:tracking-[0.28em]">Scent House</span>
     </Link>
   )
 }
@@ -106,7 +114,7 @@ export function SiteHeader() {
           </SheetTrigger>
           <SheetContent side="left" className="w-80">
             <SheetHeader>
-              <SheetTitle className="font-display text-lg font-bold tracking-[0.3em] uppercase">Scent House</SheetTitle>
+              <SheetTitle className="font-logo text-xl tracking-[0.25em]">Scent House</SheetTitle>
               <SheetDescription>La casa della profumeria di nicchia</SheetDescription>
             </SheetHeader>
             <nav className="flex flex-col gap-1 px-4" aria-label="Menu mobile">
