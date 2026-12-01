@@ -33,7 +33,7 @@ function EventsPage() {
   return (
     <div className="mx-auto max-w-content px-4 pt-10 sm:px-6 md:pt-14">
       <p className="eyebrow mb-3 text-muted-foreground">Dal vivo</p>
-      <h1 className="text-5xl sm:text-7xl">Eventi</h1>
+      <h1 className="text-5xl md:text-6xl xl:text-7xl">Eventi</h1>
       <p className="mt-4 max-w-2xl text-muted-foreground">
         Il profumo si capisce sulla pelle. Degustazioni, incontri con i marchi, percorsi olfattivi e workshop a numero chiuso, riservati ai membri
         registrati; chi ha la membership compra i biglietti in anticipo.

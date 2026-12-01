@@ -42,6 +42,7 @@ All stub data currently lives in `src/lib/fixtures.ts`. Each milestone replaces 
 - Home in the Dover Street Parfums Market manner: one poster headline and the new arrivals.
 - Database ordered by brand (34 brands, 2–3 perfumes each) with filters: text, brand, family, concentration, max price.
 - Events with a monthly calendar. Seller levels: Affidabile up to 300 €, Esperto from 10 sales.
+- The prototype is set in December 2029; Scent House was founded in 2027. 122 perfumes (44 brands), 50 listings, news photos from Wikimedia Commons (credited).
 - Demo user is Riccardo Siragusa; wardrobe: Faluröd, Beverly Hills Exclusive, Saffron Addiction (Golden Star), Dawn, Oud Maracujá.
 
 ## Milestone 2 — Data model & catalogue

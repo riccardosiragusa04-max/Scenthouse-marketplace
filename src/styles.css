@@ -168,6 +168,8 @@ code {
     text-transform: uppercase;
     letter-spacing: -0.035em;
     line-height: 0.95;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
   em {
     font-style: normal;

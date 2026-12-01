@@ -26,7 +26,7 @@ function ForumPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-3 text-bronze">Community</p>
-          <h1 className="text-5xl sm:text-7xl">Forum</h1>
+          <h1 className="text-5xl md:text-6xl xl:text-7xl">Forum</h1>
           <p className="mt-4 max-w-lg text-muted-foreground">Domande, risposte ed esperienze che restano nel tempo. Leggere è libero; per scrivere serve il profilo.</p>
         </div>
         <Button className="rounded-full" onClick={() => toast('Nuova discussione', { description: 'Prototipo: qui si apre l’editor della discussione.' })}><Plus /> Nuova discussione</Button>

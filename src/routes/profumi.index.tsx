@@ -52,7 +52,7 @@ function DatabasePage() {
   return (
     <div className="mx-auto max-w-content px-4 pt-10 sm:px-6 md:pt-14">
       <p className="eyebrow mb-3 text-muted-foreground">Database</p>
-      <h1 className="text-5xl sm:text-7xl">Database profumi</h1>
+      <h1 className="text-5xl md:text-6xl xl:text-7xl">Database profumi</h1>
       <p className="mt-4 max-w-2xl text-muted-foreground">
         {brands.length} marchi ammessi dalla redazione, in ordine alfabetico, con {catalogue.length} profumi: famiglia, note principali e prezzo di
         listino indicativo. Ogni scheda porta agli annunci in vendita.

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { brands, catalogue, imageUrl, photoSource } from '@/lib/fixtures'
+import { brands, catalogue, imageUrl, newsPhotoCredits, photoSource } from '@/lib/fixtures'
 
 export const Route = createFileRoute('/crediti')({
   head: () => ({ meta: [{ title: 'Crediti immagini · Scent House' }] }),
@@ -17,10 +17,28 @@ function CreditsPage() {
           Questo sito è un prototipo realizzato per una tesi, senza scopo commerciale e non indicizzato dai motori di ricerca. Le fotografie dei
           flaconi appartengono ai rispettivi marchi e sono riprodotte a scopo didattico e di ricerca, citandone la fonte.
         </p>
-        <p>Le immagini provengono dalle schede dei profumi su Fragrantica, elencate qui sotto. Il logo Scent House è dell’autore della tesi.</p>
+        <p>
+          Le foto dei flaconi provengono dalle schede dei profumi su Fragrantica; le foto delle news da Wikimedia Commons, con licenze libere. Il
+          logo Scent House è dell’autore della tesi.
+        </p>
       </div>
 
-      <div className="mt-12 space-y-10">
+      <section className="mt-12">
+        <h2 className="border-b border-border pb-2 text-lg font-bold uppercase">Foto delle news</h2>
+        <p className="mt-3 text-sm text-muted-foreground">Da Wikimedia Commons, con le rispettive licenze libere.</p>
+        <ul className="mt-3 space-y-2">
+          {newsPhotoCredits.map((c) => (
+            <li key={c.file} className="flex items-center gap-3 text-sm">
+              <img src={imageUrl(c.file, 120, 90)} alt="" className="h-12 w-16 shrink-0 object-cover" loading="lazy" />
+              <span className="flex-1">{c.title} · {c.author} · {c.license}</span>
+              <a href={c.url} target="_blank" rel="noreferrer noopener" className="text-xs text-muted-foreground underline underline-offset-4">Commons</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <h2 className="mt-12 text-lg font-bold uppercase">Foto dei flaconi</h2>
+      <div className="mt-6 space-y-10">
         {brands.map((b) => (
           <section key={b}>
             <h2 className="border-b border-border pb-2 text-lg font-bold uppercase">{b}</h2>

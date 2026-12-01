@@ -195,7 +195,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-primary-foreground/15">
         <p className="mx-auto max-w-content px-4 py-6 text-xs opacity-60 sm:px-6">
-          © 2026 Scent House · Prototipo di tesi, non commerciale · Foto dei flaconi dei rispettivi marchi, fonte Fragrantica · Prezzi di listino indicativi
+          © 2027–2029 Scent House · Prototipo di tesi, non commerciale · Foto dei flaconi dei rispettivi marchi (fonte Fragrantica) e di Wikimedia Commons · Prezzi di listino indicativi
         </p>
       </div>
     </footer>

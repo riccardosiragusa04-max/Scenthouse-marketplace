@@ -20,7 +20,7 @@ function NewsPage() {
   return (
     <div className="mx-auto max-w-content px-4 pt-10 sm:px-6 md:pt-14">
       <p className="eyebrow mb-3 text-bronze">Magazine</p>
-      <h1 className="text-5xl sm:text-7xl">News e approfondimenti</h1>
+      <h1 className="text-5xl md:text-6xl xl:text-7xl">News e approfondimenti</h1>
       <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Filoni">
         {[undefined, ...articleSections].map((sec) => (
           <button

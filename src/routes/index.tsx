@@ -30,7 +30,7 @@ function Home() {
     <>
       {/* Announcement, poster-style */}
       <section className="mx-auto max-w-content px-4 pt-8 sm:px-6 md:pt-12">
-        <p className="eyebrow mb-4 text-muted-foreground">Nuovi arrivi · dicembre 2026</p>
+        <p className="eyebrow mb-4 text-muted-foreground">Nuovi arrivi · dicembre 2029</p>
         <h1 className="text-[3.2rem] sm:text-7xl lg:text-[8.5rem]">{lead.name}</h1>
         <p className="font-display mt-3 max-w-3xl text-xl font-semibold sm:text-3xl">
           di {lead.brand} è arrivato su Scent House, insieme alle novità di Björk &amp; Berries e Maison Crivelli
@@ -110,7 +110,7 @@ function Home() {
           return (
             <article key={a.id} className="group">
               <Link to="/news/$articleId" params={{ articleId: a.id }}>
-                <img src={imageUrl(a.image, 600)} alt="" className="aspect-[4/3] w-full border border-border" loading="lazy" />
+                <img src={imageUrl(a.image, 800, 600)} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />
                 <p className="eyebrow mt-4 text-muted-foreground">{a.section}</p>
                 <h3 className="font-display mt-2 text-xl leading-tight font-bold group-hover:underline">{a.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{a.excerpt}</p>
