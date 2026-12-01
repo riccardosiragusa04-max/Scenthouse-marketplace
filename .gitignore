@@ -1,2 +1,8 @@
 # Local Netlify folder
 .netlify
+
+# Dependencies (kept out of iCloud sync)
+node_modules
+node_modules.nosync
+dist
+.tanstack

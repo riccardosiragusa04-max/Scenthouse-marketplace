@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { allListings, allNotes, assessListing, brands, families, formatEUR, sellerLevel, sellerLevels, sizes, type SellerLevel } from '@/lib/fixtures'
+import { allListings, allNotes, assessListing, brands, catalogue, families, formatEUR, sellerLevel, sellerLevels, sizes, type SellerLevel } from '@/lib/fixtures'
 
 type Sort = 'recenti' | 'prezzo-asc' | 'prezzo-desc' | 'livello'
 /** 'sigillo': already checked by a specialist. 'protetti': sealed or checked before delivery. */
@@ -58,6 +58,9 @@ function SearchPage() {
   const navigate = useNavigate({ from: '/cerca' })
   const set = (patch: Partial<SearchParams>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false })
+
+  const term = search.q?.toLowerCase().trim()
+  const dbMatches = term ? catalogue.filter((c) => `${c.brand} ${c.name}`.toLowerCase().includes(term)).slice(0, 12) : []
 
   const results = useMemo(() => {
     const q = search.q?.toLowerCase()
@@ -185,6 +188,20 @@ function SearchPage() {
                   Azzera filtri
                 </Button>
               </div>
+            </div>
+          )}
+          {dbMatches.length > 0 && (
+            <div className="mt-12 border-t border-border pt-6">
+              <p className="eyebrow mb-3 text-muted-foreground">Nel database profumi</p>
+              <ul className="flex flex-wrap gap-2">
+                {dbMatches.map((c) => (
+                  <li key={c.id}>
+                    <Link to="/profumi/$perfumeId" params={{ perfumeId: c.id }} className="inline-block rounded-full border border-border px-3 py-1 text-sm hover:border-bronze">
+                      {c.brand} {c.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </section>

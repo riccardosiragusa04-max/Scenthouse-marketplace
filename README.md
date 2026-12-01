@@ -1,40 +1,42 @@
-# Scent House Marketplace
+# Scent House
 
-The C2C marketplace of **Scent House**, the Italian community for niche perfume enthusiasts. Members buy and sell pre-owned, full-size niche bottles chosen from a curated catalogue. Scent House guarantees authenticity (specialist verification) and secure payment (escrow). The interface is in Italian.
+The site of **Scent House**, the Italian community for niche perfume enthusiasts: magazine, forum, perfume database, events and a C2C marketplace where members buy and sell used or sealed bottles. Scent House guarantees authenticity (specialist verification when the risk is high) and secure payment (escrow). The interface is in Italian; the design follows the brand logo (night blue and silver).
 
 ## What's live
 
 | Route | Screen |
 | --- | --- |
-| `/` | Marketplace home — featured, verified, recently listed, families |
-| `/cerca` | Search with filters (brand, family, note, price, fill level, verified only, with box) |
-| `/annunci/:id` | Listing page with gallery, trust badges, seller profile, messaging and checkout summary |
-| `/vendi` | Step-by-step sell flow enforcing the listing rules, with pricing guidance |
-| `/ordini` | Orders, buying and selling |
-| `/ordini/SH-24817` | Order page with escrow and verification timeline, verification outcomes, disputes with photos |
-| `/area-personale` | Seller level and limits, my listings with editorial status, wishlist with alerts, wardrobe with barcode scan |
+| `/` | Home: animated raw-materials hero, sections, recent listings, community requests, news, forum, events, newsletter |
+| `/marketplace` | Marketplace entry, open to anyone |
+| `/cerca` | Search with filters (brand, size, fill level, verification, seller level, price, family, note) |
+| `/annunci/:id` | Listing page with the four mandatory photos, condition sheet, seller profile and checkout summary |
+| `/vendi` | Sell flow (chapter 5.1); `?stato=revisione` shows the review status screen |
+| `/ordini`, `/ordini/:id` | Orders in every state of chapter 5 (verification, to ship, delivered, fake, not conforming, dispute, completed) |
+| `/area-personale` | Becoming a seller, level and limits, my listings, wishlist, wardrobe |
 | `/richieste` | Community requests for rare or discontinued bottles |
+| `/news`, `/forum`, `/profumi`, `/membri/:id`, `/eventi` | Magazine, forum with members' chat, A–Z perfume database, public profiles, events |
+| `/schermate` | Index of every screen described in chapter 5, for the thesis screenshots |
 
-Business rules follow the project document (chapters 4.4, 5 and 7): seller commission 8%, buyer protection 0,70 € + 5%, verification 20 € triggered by risk (value, brand, seller level), 48-hour window after delivery, decants excluded.
+Business rules follow the project document (chapters 4.4, 5 and 7): seller commission 8%, buyer protection 5% + 0,70 € service fee, verification 20 € triggered by risk (value, brand, seller level), 48-hour window after delivery, decants excluded.
 
-Data is currently realistic sample data in `src/lib/fixtures.ts`.
+Data is sample data in `src/lib/fixtures.ts`. Catalogue prices are indicative list prices to be checked.
 
 ## Tech
 
 - TanStack Start (React 19, TanStack Router) on Netlify
 - Tailwind CSS 4 + shadcn/ui (Radix) components
-- Netlify Image CDN for product photography
+- Netlify Image CDN for photography and logo
 - Planned: Netlify Database (Postgres + Drizzle), Netlify Identity, Netlify Blobs, Stripe Connect, scheduled functions
 
 ## Run locally
 
 ```bash
 pnpm install
-netlify dev        # or: pnpm dev (Vite on :3000)
+pnpm dev        # Vite on :3000
 ```
 
-`netlify dev` is recommended so the Image CDN (`/.netlify/images`) works locally.
+On a Mac where the Desktop is synced with iCloud, keep dependencies in `node_modules.nosync` with a `node_modules` symlink, or builds hang on offloaded files.
 
 ## Roadmap
 
-See [PLAN.md](PLAN.md). Next up: data model and catalogue, accounts and roles, listing moderation, Stripe Connect escrow, shipping and verification operations, disputes, member features and the admin dashboard.
+See [PLAN.md](PLAN.md).

@@ -28,6 +28,14 @@ All stub data currently lives in `src/lib/fixtures.ts`. Each milestone replaces 
 - Logo mark (bottle with pitched-roof cap) used as verification seal; single metallic accent.
 - Open points from the document: receipt among listing documents (kept optional), launch promo (seller commission zero for 3 months) and the seller subscription from 2029 are not modelled yet.
 
+## ✅ Milestone 1c — Whole site and thesis screenshots (done)
+- Brand identity from the user's logo: night blue and silver, SH monogram as logo and verification seal.
+- Header with sections always visible (Marketplace, News, Forum, Database profumi, Eventi, Area personale), search bar and sign-in.
+- Home with an animated hero of perfumery raw materials (woods, citrus, flowers, resins, spices) that morph and release particles; a real video can replace it (`HERO_VIDEO`).
+- New pages: news and articles, forum with threads and members' chat, A–Z perfume database (~68 real niche perfumes, indicative prices), public seller profiles, events, newsletter with double opt-in.
+- Chapter 5 states for screenshots: seller onboarding, review status, returned listing, seller shipping to verification, fake and non-conforming outcomes, 48-hour decision, rating, dispute with photo comparison; `/schermate` lists them all.
+- Checkout shows protection fee (5%) and service fee (0,70 €) on separate lines.
+
 ## Milestone 2 — Data model & catalogue
 - Drizzle schema in `db/schema.ts`: `catalogue_entries`, `catalogue_requests`, `listings`, `listing_photos`, `members`, `orders`, `order_legs` (shipments), `verifications`, `disputes`, `dispute_messages`, `reviews`, `wishlist_items`, `collection_items`, `saved_searches`, `conversations`, `messages`, `notifications`, `platform_settings` (single row: seller commission %, buyer protection fixed + %, verification fee, high-value threshold, dispute window hours, min fill %, min photos, seller level limits, high-risk brands).
 - Seed the catalogue; swap fixtures for loaders/server functions on home, search, listing pages.

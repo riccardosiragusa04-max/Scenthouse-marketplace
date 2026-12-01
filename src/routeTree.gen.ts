@@ -12,11 +12,21 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AreaPersonaleRouteImport } from './routes/area-personale'
 import { Route as CercaRouteImport } from './routes/cerca'
+import { Route as EventiRouteImport } from './routes/eventi'
+import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as RichiesteRouteImport } from './routes/richieste'
+import { Route as SchermateRouteImport } from './routes/schermate'
 import { Route as VendiRouteImport } from './routes/vendi'
 import { Route as AnnunciListingIdRouteImport } from './routes/annunci.$listingId'
+import { Route as ForumIndexRouteImport } from './routes/forum.index'
+import { Route as ForumThreadIdRouteImport } from './routes/forum.$threadId'
+import { Route as MembriMemberIdRouteImport } from './routes/membri.$memberId'
+import { Route as NewsIndexRouteImport } from './routes/news.index'
+import { Route as NewsArticleIdRouteImport } from './routes/news.$articleId'
 import { Route as OrdiniIndexRouteImport } from './routes/ordini.index'
 import { Route as OrdiniOrderIdRouteImport } from './routes/ordini.$orderId'
+import { Route as ProfumiIndexRouteImport } from './routes/profumi.index'
+import { Route as ProfumiPerfumeIdRouteImport } from './routes/profumi.$perfumeId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -33,9 +43,24 @@ const CercaRoute = CercaRouteImport.update({
   path: '/cerca',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventiRoute = EventiRouteImport.update({
+  id: '/eventi',
+  path: '/eventi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketplaceRoute = MarketplaceRouteImport.update({
+  id: '/marketplace',
+  path: '/marketplace',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RichiesteRoute = RichiesteRouteImport.update({
   id: '/richieste',
   path: '/richieste',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SchermateRoute = SchermateRouteImport.update({
+  id: '/schermate',
+  path: '/schermate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VendiRoute = VendiRouteImport.update({
@@ -48,6 +73,31 @@ const AnnunciListingIdRoute = AnnunciListingIdRouteImport.update({
   path: '/annunci/$listingId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForumIndexRoute = ForumIndexRouteImport.update({
+  id: '/forum/',
+  path: '/forum/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForumThreadIdRoute = ForumThreadIdRouteImport.update({
+  id: '/forum/$threadId',
+  path: '/forum/$threadId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembriMemberIdRoute = MembriMemberIdRouteImport.update({
+  id: '/membri/$memberId',
+  path: '/membri/$memberId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsIndexRoute = NewsIndexRouteImport.update({
+  id: '/news/',
+  path: '/news/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsArticleIdRoute = NewsArticleIdRouteImport.update({
+  id: '/news/$articleId',
+  path: '/news/$articleId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrdiniIndexRoute = OrdiniIndexRouteImport.update({
   id: '/ordini/',
   path: '/ordini/',
@@ -58,37 +108,77 @@ const OrdiniOrderIdRoute = OrdiniOrderIdRouteImport.update({
   path: '/ordini/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfumiIndexRoute = ProfumiIndexRouteImport.update({
+  id: '/profumi/',
+  path: '/profumi/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfumiPerfumeIdRoute = ProfumiPerfumeIdRouteImport.update({
+  id: '/profumi/$perfumeId',
+  path: '/profumi/$perfumeId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/area-personale': typeof AreaPersonaleRoute
   '/cerca': typeof CercaRoute
+  '/eventi': typeof EventiRoute
+  '/marketplace': typeof MarketplaceRoute
   '/richieste': typeof RichiesteRoute
+  '/schermate': typeof SchermateRoute
   '/vendi': typeof VendiRoute
   '/annunci/$listingId': typeof AnnunciListingIdRoute
+  '/forum/$threadId': typeof ForumThreadIdRoute
+  '/membri/$memberId': typeof MembriMemberIdRoute
+  '/news/$articleId': typeof NewsArticleIdRoute
   '/ordini/$orderId': typeof OrdiniOrderIdRoute
+  '/profumi/$perfumeId': typeof ProfumiPerfumeIdRoute
+  '/forum/': typeof ForumIndexRoute
+  '/news/': typeof NewsIndexRoute
   '/ordini/': typeof OrdiniIndexRoute
+  '/profumi/': typeof ProfumiIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/area-personale': typeof AreaPersonaleRoute
   '/cerca': typeof CercaRoute
+  '/eventi': typeof EventiRoute
+  '/marketplace': typeof MarketplaceRoute
   '/richieste': typeof RichiesteRoute
+  '/schermate': typeof SchermateRoute
   '/vendi': typeof VendiRoute
   '/annunci/$listingId': typeof AnnunciListingIdRoute
+  '/forum/$threadId': typeof ForumThreadIdRoute
+  '/membri/$memberId': typeof MembriMemberIdRoute
+  '/news/$articleId': typeof NewsArticleIdRoute
   '/ordini/$orderId': typeof OrdiniOrderIdRoute
+  '/profumi/$perfumeId': typeof ProfumiPerfumeIdRoute
+  '/forum': typeof ForumIndexRoute
+  '/news': typeof NewsIndexRoute
   '/ordini': typeof OrdiniIndexRoute
+  '/profumi': typeof ProfumiIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/area-personale': typeof AreaPersonaleRoute
   '/cerca': typeof CercaRoute
+  '/eventi': typeof EventiRoute
+  '/marketplace': typeof MarketplaceRoute
   '/richieste': typeof RichiesteRoute
+  '/schermate': typeof SchermateRoute
   '/vendi': typeof VendiRoute
   '/annunci/$listingId': typeof AnnunciListingIdRoute
+  '/forum/$threadId': typeof ForumThreadIdRoute
+  '/membri/$memberId': typeof MembriMemberIdRoute
+  '/news/$articleId': typeof NewsArticleIdRoute
   '/ordini/$orderId': typeof OrdiniOrderIdRoute
+  '/profumi/$perfumeId': typeof ProfumiPerfumeIdRoute
+  '/forum/': typeof ForumIndexRoute
+  '/news/': typeof NewsIndexRoute
   '/ordini/': typeof OrdiniIndexRoute
+  '/profumi/': typeof ProfumiIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -96,42 +186,82 @@ export interface FileRouteTypes {
     | '/'
     | '/area-personale'
     | '/cerca'
+    | '/eventi'
+    | '/marketplace'
     | '/richieste'
+    | '/schermate'
     | '/vendi'
     | '/annunci/$listingId'
+    | '/forum/$threadId'
+    | '/membri/$memberId'
+    | '/news/$articleId'
     | '/ordini/$orderId'
+    | '/profumi/$perfumeId'
+    | '/forum/'
+    | '/news/'
     | '/ordini/'
+    | '/profumi/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/area-personale'
     | '/cerca'
+    | '/eventi'
+    | '/marketplace'
     | '/richieste'
+    | '/schermate'
     | '/vendi'
     | '/annunci/$listingId'
+    | '/forum/$threadId'
+    | '/membri/$memberId'
+    | '/news/$articleId'
     | '/ordini/$orderId'
+    | '/profumi/$perfumeId'
+    | '/forum'
+    | '/news'
     | '/ordini'
+    | '/profumi'
   id:
     | '__root__'
     | '/'
     | '/area-personale'
     | '/cerca'
+    | '/eventi'
+    | '/marketplace'
     | '/richieste'
+    | '/schermate'
     | '/vendi'
     | '/annunci/$listingId'
+    | '/forum/$threadId'
+    | '/membri/$memberId'
+    | '/news/$articleId'
     | '/ordini/$orderId'
+    | '/profumi/$perfumeId'
+    | '/forum/'
+    | '/news/'
     | '/ordini/'
+    | '/profumi/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AreaPersonaleRoute: typeof AreaPersonaleRoute
   CercaRoute: typeof CercaRoute
+  EventiRoute: typeof EventiRoute
+  MarketplaceRoute: typeof MarketplaceRoute
   RichiesteRoute: typeof RichiesteRoute
+  SchermateRoute: typeof SchermateRoute
   VendiRoute: typeof VendiRoute
   AnnunciListingIdRoute: typeof AnnunciListingIdRoute
+  ForumThreadIdRoute: typeof ForumThreadIdRoute
+  MembriMemberIdRoute: typeof MembriMemberIdRoute
+  NewsArticleIdRoute: typeof NewsArticleIdRoute
   OrdiniOrderIdRoute: typeof OrdiniOrderIdRoute
+  ProfumiPerfumeIdRoute: typeof ProfumiPerfumeIdRoute
+  ForumIndexRoute: typeof ForumIndexRoute
+  NewsIndexRoute: typeof NewsIndexRoute
   OrdiniIndexRoute: typeof OrdiniIndexRoute
+  ProfumiIndexRoute: typeof ProfumiIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -157,11 +287,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CercaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/eventi': {
+      id: '/eventi'
+      path: '/eventi'
+      fullPath: '/eventi'
+      preLoaderRoute: typeof EventiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/marketplace': {
+      id: '/marketplace'
+      path: '/marketplace'
+      fullPath: '/marketplace'
+      preLoaderRoute: typeof MarketplaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/richieste': {
       id: '/richieste'
       path: '/richieste'
       fullPath: '/richieste'
       preLoaderRoute: typeof RichiesteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/schermate': {
+      id: '/schermate'
+      path: '/schermate'
+      fullPath: '/schermate'
+      preLoaderRoute: typeof SchermateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/vendi': {
@@ -178,6 +329,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AnnunciListingIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forum/': {
+      id: '/forum/'
+      path: '/forum'
+      fullPath: '/forum/'
+      preLoaderRoute: typeof ForumIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forum/$threadId': {
+      id: '/forum/$threadId'
+      path: '/forum/$threadId'
+      fullPath: '/forum/$threadId'
+      preLoaderRoute: typeof ForumThreadIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membri/$memberId': {
+      id: '/membri/$memberId'
+      path: '/membri/$memberId'
+      fullPath: '/membri/$memberId'
+      preLoaderRoute: typeof MembriMemberIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news/': {
+      id: '/news/'
+      path: '/news'
+      fullPath: '/news/'
+      preLoaderRoute: typeof NewsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news/$articleId': {
+      id: '/news/$articleId'
+      path: '/news/$articleId'
+      fullPath: '/news/$articleId'
+      preLoaderRoute: typeof NewsArticleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ordini/': {
       id: '/ordini/'
       path: '/ordini'
@@ -192,6 +378,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdiniOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profumi/': {
+      id: '/profumi/'
+      path: '/profumi'
+      fullPath: '/profumi/'
+      preLoaderRoute: typeof ProfumiIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profumi/$perfumeId': {
+      id: '/profumi/$perfumeId'
+      path: '/profumi/$perfumeId'
+      fullPath: '/profumi/$perfumeId'
+      preLoaderRoute: typeof ProfumiPerfumeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -199,11 +399,21 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AreaPersonaleRoute: AreaPersonaleRoute,
   CercaRoute: CercaRoute,
+  EventiRoute: EventiRoute,
+  MarketplaceRoute: MarketplaceRoute,
   RichiesteRoute: RichiesteRoute,
+  SchermateRoute: SchermateRoute,
   VendiRoute: VendiRoute,
   AnnunciListingIdRoute: AnnunciListingIdRoute,
+  ForumThreadIdRoute: ForumThreadIdRoute,
+  MembriMemberIdRoute: MembriMemberIdRoute,
+  NewsArticleIdRoute: NewsArticleIdRoute,
   OrdiniOrderIdRoute: OrdiniOrderIdRoute,
+  ProfumiPerfumeIdRoute: ProfumiPerfumeIdRoute,
+  ForumIndexRoute: ForumIndexRoute,
+  NewsIndexRoute: NewsIndexRoute,
   OrdiniIndexRoute: OrdiniIndexRoute,
+  ProfumiIndexRoute: ProfumiIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,13 +1,13 @@
 /**
- * Stubbed marketplace data.
+ * Stubbed data for the whole Scent House site (marketplace, magazine, forum, events).
  *
  * Every screen reads from this module only, so a later milestone can swap
  * these exports for Netlify Database queries without touching the UI.
  * Business rules follow the project document (chapters 4.4, 5 and 7): see PLAN.md.
  */
 
-export type Concentration = 'Eau de Parfum' | 'Extrait de Parfum' | 'Eau de Toilette' | 'Parfum'
-export type Family = 'Ambrato' | 'Legnoso' | 'Floreale' | 'Agrumato' | 'Cuoio' | 'Aromatico' | 'Gourmand' | 'Chypre'
+export type Concentration = 'Eau de Parfum' | 'Extrait de Parfum' | 'Eau de Toilette' | 'Eau de Cologne' | 'Parfum'
+export type Family = 'Ambrato' | 'Legnoso' | 'Floreale' | 'Agrumato' | 'Cuoio' | 'Aromatico' | 'Gourmand' | 'Chypre' | 'Fruttato' | 'Muschiato'
 export type Condition = 'Nuovo sigillato' | 'Come nuovo' | 'Ottimo' | 'Buono' | 'Segni d’uso'
 export type Storage = 'Al buio, in scatola' | 'Armadio o cassetto' | 'Mensola, lontano dalla luce' | 'Esposto a luce o calore'
 
@@ -20,10 +20,11 @@ export interface CatalogueEntry {
   year?: string
   family: Family
   notes: string[]
+  /** Indicative list price for a full bottle, in euro. To be checked against the brand's price list. */
   retailPrice: number
   image: string
-  /** EAN on the box: scanning it links the bottle to this entry. */
-  ean: string
+  /** Demo EAN used by the barcode scanner in the prototype: not the real code on the box. */
+  ean?: string
 }
 
 export interface Member {
@@ -38,6 +39,8 @@ export interface Member {
   verificationsPassed: number
   identityVerified: boolean
   lastSeen: string
+  bio: string
+  favouriteFamilies: Family[]
 }
 
 export interface Listing {
@@ -74,16 +77,16 @@ export interface Review {
  * Values from chapter 7 of the project document.
  */
 export const platformSettings = {
-  /** Seller commission on the sale price (ch. 7: 8%, between generalist platforms and luxury resale). */
+  /** Seller commission on the sale price (ch. 7: 8%). */
   sellerCommissionPercent: 8,
-  /** Buyer protection: fixed part + percentage of the price (ch. 7: 0,70 € + 5%). */
-  buyerProtectionFixed: 0.7,
+  /** Buyer side (ch. 7: 0,70 € + 5%), shown as two lines (ch. 5.2): protection fee and service fee. */
   buyerProtectionPercent: 5,
+  buyerServiceFee: 0.7,
   /** Physical verification is a flat price, not a percentage (ch. 7: 20 €). */
   verificationFee: 20,
   /** Risk factor "value": above this price a bottle counts as high value (ch. 3: «oltre i 150 euro»). */
   highValueThreshold: 150,
-  /** Hours after delivery to confirm or open a dispute; then the payment is released automatically (ch. 5: 48 ore). */
+  /** Hours after delivery to confirm or open a dispute; then the payment is released automatically (ch. 5). */
   disputeWindowHours: 48,
   /** Insured shipping with the authorised carrier, one leg. */
   shippingFlat: 9.9,
@@ -109,54 +112,127 @@ export function sellerLevel(m: Pick<Member, 'salesCompleted'>) {
   return { ...current, next, salesToNext: next ? next.fromSales - m.salesCompleted : 0 }
 }
 
-// ——— Catalogue ———
+// ——— Catalogue: the perfume database ———
 
-export const families: Family[] = ['Ambrato', 'Legnoso', 'Floreale', 'Agrumato', 'Cuoio', 'Aromatico', 'Gourmand', 'Chypre']
+export const families: Family[] = ['Agrumato', 'Aromatico', 'Floreale', 'Fruttato', 'Chypre', 'Legnoso', 'Cuoio', 'Ambrato', 'Gourmand', 'Muschiato']
 export const storageOptions: Storage[] = ['Al buio, in scatola', 'Armadio o cassetto', 'Mensola, lontano dalla luce', 'Esposto a luce o calore']
 
 /** Brands the editorial team considers most counterfeited (viral on social media). Risk factor "brand". */
-export const highRiskBrands = ['Maison Francis Kurkdjian', 'Xerjoff', 'Le Labo', 'Tiziana Terenzi']
+export const highRiskBrands = ['Maison Francis Kurkdjian', 'Xerjoff', 'Le Labo', 'Tiziana Terenzi', 'Creed', 'Parfums de Marly', 'Initio', 'Kilian']
 
-export const catalogue: CatalogueEntry[] = [
-  { id: 'xerjoff-naxos-100', brand: 'Xerjoff', name: 'Naxos', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Miele', 'Tabacco', 'Lavanda', 'Vaniglia'], retailPrice: 265, image: 'bottle-3.png', ean: '8033488155612' },
-  { id: 'mfk-br540-extrait-70', brand: 'Maison Francis Kurkdjian', name: 'Baccarat Rouge 540', concentration: 'Extrait de Parfum', sizeMl: 70, family: 'Ambrato', notes: ['Zafferano', 'Mandorla amara', 'Ambra', 'Cedro'], retailPrice: 385, image: 'bottle-8.png', ean: '3700559603123' },
-  { id: 'malle-portrait-100', brand: 'Frédéric Malle', name: 'Portrait of a Lady', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Chypre', notes: ['Rosa turca', 'Patchouli', 'Incenso', 'Ribes nero'], retailPrice: 395, image: 'bottle-2.png', ean: '3700135000315' },
-  { id: 'lelabo-santal33-100', brand: 'Le Labo', name: 'Santal 33', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Sandalo', 'Cardamomo', 'Iris', 'Cuoio'], retailPrice: 290, image: 'bottle-5.png', ean: '0842185109372' },
+type Raw = Omit<CatalogueEntry, 'image'> & { image?: string }
+const bottle = (i: number) => `bottle-${(i % 8) + 1}.png`
+
+const rawCatalogue: Raw[] = [
+  { id: 'acqua-di-parma-colonia-100', brand: 'Acqua di Parma', name: 'Colonia', concentration: 'Eau de Cologne', sizeMl: 100, family: 'Agrumato', notes: ['Bergamotto', 'Lavanda', 'Rosa', 'Vetiver'], retailPrice: 150 },
   { id: 'amouage-interlude-man-100', brand: 'Amouage', name: 'Interlude Man', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Oud', 'Origano', 'Ambra'], retailPrice: 320, image: 'bottle-7.png', ean: '0701666410096' },
-  { id: 'profumum-acqua-sale-100', brand: 'Profumum Roma', name: 'Acqua e Sale', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Alga', 'Mirto', 'Salvia', 'Accordo marino'], retailPrice: 230, image: 'bottle-4.png', ean: '8032865620012' },
-  { id: 'nishane-hacivat-100', brand: 'Nishane', name: 'Hacivat', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Chypre', notes: ['Ananas', 'Bergamotto', 'Muschio di quercia', 'Patchouli'], retailPrice: 210, image: 'bottle-1.png', ean: '8681008055081' },
-  { id: 'orto-parisi-terroni-50', brand: 'Orto Parisi', name: 'Terroni', concentration: 'Parfum', sizeMl: 50, family: 'Legnoso', notes: ['Terra', 'Ambra grigia', 'Cuoio', 'Cedro'], retailPrice: 210, image: 'bottle-6.png', ean: '8058774090014' },
-  { id: 'tiziana-terenzi-kirke-100', brand: 'Tiziana Terenzi', name: 'Kirkè', concentration: 'Extrait de Parfum', sizeMl: 100, year: '2015', family: 'Floreale', notes: ['Frutto della passione', 'Pesca', 'Mughetto', 'Muschio'], retailPrice: 245, image: 'bottle-8.png', ean: '8016741832512' },
-  { id: 'lutens-chergui-50', brand: 'Serge Lutens', name: 'Chergui', concentration: 'Eau de Parfum', sizeMl: 50, year: 'Bell jar, 2008', family: 'Ambrato', notes: ['Tabacco', 'Miele', 'Fieno', 'Incenso'], retailPrice: 260, image: 'bottle-3.png', ean: '3700358123358' },
+  { id: 'amouage-jubilation-xxv-100', brand: 'Amouage', name: 'Jubilation XXV', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Mirra', 'Labdano', 'Frutti rossi'], retailPrice: 340 },
+  { id: 'bdk-gris-charnel-100', brand: 'BDK Parfums', name: 'Gris Charnel', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Fico', 'Tè nero', 'Iris', 'Sandalo'], retailPrice: 210 },
+  { id: 'byredo-bal-dafrique-100', brand: 'Byredo', name: 'Bal d’Afrique', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Agrumato', notes: ['Bergamotto', 'Calendula', 'Violetta', 'Vetiver'], retailPrice: 270 },
   { id: 'byredo-gypsy-water-100', brand: 'Byredo', name: 'Gypsy Water', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Bergamotto', 'Pino', 'Incenso', 'Vaniglia'], retailPrice: 270, image: 'bottle-5.png', ean: '7340032806052' },
+  { id: 'creed-aventus-100', brand: 'Creed', name: 'Aventus', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Chypre', notes: ['Ananas', 'Ribes nero', 'Betulla', 'Muschio'], retailPrice: 360 },
+  { id: 'creed-green-irish-tweed-100', brand: 'Creed', name: 'Green Irish Tweed', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Verbena', 'Iris', 'Violetta', 'Sandalo'], retailPrice: 320 },
+  { id: 'creed-silver-mountain-water-100', brand: 'Creed', name: 'Silver Mountain Water', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Agrumato', notes: ['Bergamotto', 'Tè verde', 'Ribes nero', 'Muschio'], retailPrice: 320 },
+  { id: 'diptyque-philosykos-100', brand: 'Diptyque', name: 'Philosykos', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Legnoso', notes: ['Fico', 'Foglie di fico', 'Cocco', 'Cedro'], retailPrice: 160 },
+  { id: 'diptyque-do-son-100', brand: 'Diptyque', name: 'Do Son', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Floreale', notes: ['Tuberosa', 'Rosa', 'Note marine', 'Muschio'], retailPrice: 160 },
+  { id: 'diptyque-tam-dao-100', brand: 'Diptyque', name: 'Tam Dao', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Legnoso', notes: ['Sandalo', 'Cipresso', 'Cedro', 'Ambra'], retailPrice: 160 },
+  { id: 'essential-bois-imperial-100', brand: 'Essential Parfums', name: 'Bois Impérial', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Basilico', 'Pepe rosa', 'Vetiver', 'Patchouli'], retailPrice: 135 },
+  { id: 'eldo-like-this-100', brand: 'Etat Libre d’Orange', name: 'Like This', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Mandarino', 'Zenzero', 'Zucca', 'Elicriso'], retailPrice: 150 },
+  { id: 'ex-nihilo-fleur-narcotique-100', brand: 'Ex Nihilo', name: 'Fleur Narcotique', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Litchi', 'Peonia', 'Gelsomino', 'Muschio'], retailPrice: 290 },
+  { id: 'malle-carnal-flower-100', brand: 'Frédéric Malle', name: 'Carnal Flower', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Tuberosa', 'Eucalipto', 'Gelsomino', 'Muschio'], retailPrice: 420 },
+  { id: 'malle-musc-ravageur-100', brand: 'Frédéric Malle', name: 'Musc Ravageur', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Bergamotto', 'Cannella', 'Vaniglia', 'Muschio'], retailPrice: 340 },
+  { id: 'malle-portrait-100', brand: 'Frédéric Malle', name: 'Portrait of a Lady', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Chypre', notes: ['Rosa turca', 'Patchouli', 'Incenso', 'Ribes nero'], retailPrice: 395, image: 'bottle-2.png', ean: '3700135000315' },
+  { id: 'giardini-bianco-latte-100', brand: 'Giardini di Toscana', name: 'Bianco Latte', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Latte', 'Caramello', 'Miele', 'Vaniglia'], retailPrice: 150 },
+  { id: 'goldfield-pacific-rock-moss-100', brand: 'Goldfield & Banks', name: 'Pacific Rock Moss', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Limone', 'Salvia', 'Muschio marino', 'Geranio'], retailPrice: 175 },
+  { id: 'guerlain-spiritueuse-double-vanille-75', brand: 'Guerlain', name: 'Spiritueuse Double Vanille', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Gourmand', notes: ['Vaniglia', 'Incenso', 'Rum', 'Benzoino'], retailPrice: 285 },
+  { id: 'heeley-cardinal-100', brand: 'Heeley', name: 'Cardinal', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Labdano', 'Pepe nero', 'Vetiver'], retailPrice: 180 },
+  { id: 'hdp-1740-120', brand: 'Histoires de Parfums', name: '1740 Marquis de Sade', concentration: 'Eau de Parfum', sizeMl: 120, family: 'Cuoio', notes: ['Cuoio', 'Davana', 'Patchouli', 'Legni'], retailPrice: 180 },
+  { id: 'hdp-ambre-114-120', brand: 'Histoires de Parfums', name: 'Ambre 114', concentration: 'Eau de Parfum', sizeMl: 120, family: 'Ambrato', notes: ['Ambra', 'Vaniglia', 'Spezie', 'Legni'], retailPrice: 180 },
+  { id: 'imaginary-authors-cape-heartache-50', brand: 'Imaginary Authors', name: 'Cape Heartache', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Legnoso', notes: ['Abete', 'Fragola', 'Cedro', 'Muschio'], retailPrice: 110 },
+  { id: 'initio-oud-for-greatness-90', brand: 'Initio', name: 'Oud for Greatness', concentration: 'Eau de Parfum', sizeMl: 90, family: 'Legnoso', notes: ['Oud', 'Zafferano', 'Noce moscata', 'Lavanda'], retailPrice: 300 },
+  { id: 'initio-side-effect-90', brand: 'Initio', name: 'Side Effect', concentration: 'Eau de Parfum', sizeMl: 90, family: 'Gourmand', notes: ['Rum', 'Tabacco', 'Vaniglia', 'Cannella'], retailPrice: 300 },
+  { id: 'jo-malone-english-pear-100', brand: 'Jo Malone London', name: 'English Pear & Freesia', concentration: 'Eau de Cologne', sizeMl: 100, family: 'Fruttato', notes: ['Pera', 'Fresia', 'Patchouli', 'Muschio'], retailPrice: 150 },
+  { id: 'jo-malone-wood-sage-100', brand: 'Jo Malone London', name: 'Wood Sage & Sea Salt', concentration: 'Eau de Cologne', sizeMl: 100, family: 'Aromatico', notes: ['Salvia', 'Sale marino', 'Ambretta', 'Pompelmo'], retailPrice: 150 },
+  { id: 'jhag-not-a-perfume-100', brand: 'Juliette Has a Gun', name: 'Not a Perfume', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Muschiato', notes: ['Ambroxan'], retailPrice: 115 },
+  { id: 'kilian-angels-share-50', brand: 'Kilian', name: 'Angels’ Share', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Cognac', 'Cannella', 'Fava tonka', 'Vaniglia'], retailPrice: 275 },
+  { id: 'kilian-black-phantom-50', brand: 'Kilian', name: 'Black Phantom', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Rum', 'Caffè', 'Zucchero', 'Mandorla'], retailPrice: 275 },
+  { id: 'kilian-love-dont-be-shy-50', brand: 'Kilian', name: 'Love, Don’t Be Shy', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Gourmand', notes: ['Neroli', 'Fiori d’arancio', 'Marshmallow', 'Vaniglia'], retailPrice: 275 },
+  { id: 'artisan-dzing-100', brand: 'L’Artisan Parfumeur', name: 'Dzing!', concentration: 'Eau de Toilette', sizeMl: 100, family: 'Cuoio', notes: ['Zafferano', 'Cuoio', 'Vaniglia', 'Legni'], retailPrice: 160 },
+  { id: 'lelabo-another-13-100', brand: 'Le Labo', name: 'Another 13', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Muschiato', notes: ['Ambretta', 'Ambroxan', 'Muschio', 'Gelsomino'], retailPrice: 300 },
+  { id: 'lelabo-santal33-100', brand: 'Le Labo', name: 'Santal 33', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Sandalo', 'Cardamomo', 'Iris', 'Cuoio'], retailPrice: 300, image: 'bottle-5.png', ean: '0842185109372' },
+  { id: 'mfk-br540-extrait-70', brand: 'Maison Francis Kurkdjian', name: 'Baccarat Rouge 540', concentration: 'Extrait de Parfum', sizeMl: 70, family: 'Ambrato', notes: ['Zafferano', 'Mandorla amara', 'Ambra', 'Cedro'], retailPrice: 385, image: 'bottle-8.png', ean: '3700559603123' },
   { id: 'mancera-roses-vanille-120', brand: 'Mancera', name: 'Roses Vanille', concentration: 'Eau de Parfum', sizeMl: 120, family: 'Gourmand', notes: ['Rosa', 'Vaniglia', 'Zucchero', 'Limone'], retailPrice: 165, image: 'bottle-2.png', ean: '3760265190027' },
+  { id: 'memo-irish-leather-75', brand: 'Memo Paris', name: 'Irish Leather', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Cuoio', notes: ['Ginepro', 'Mate', 'Cuoio', 'Fava tonka'], retailPrice: 270 },
+  { id: 'montale-intense-cafe-100', brand: 'Montale', name: 'Intense Cafe', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Caffè', 'Rosa', 'Vaniglia', 'Ambra'], retailPrice: 140 },
+  { id: 'nasomatto-black-afgano-30', brand: 'Nasomatto', name: 'Black Afgano', concentration: 'Extrait de Parfum', sizeMl: 30, family: 'Legnoso', notes: ['Cannabis', 'Incenso', 'Oud', 'Caffè'], retailPrice: 160 },
+  { id: 'nishane-ani-100', brand: 'Nishane', name: 'Ani', concentration: 'Extrait de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Zenzero', 'Cardamomo', 'Vaniglia', 'Bergamotto'], retailPrice: 250 },
+  { id: 'nishane-hacivat-100', brand: 'Nishane', name: 'Hacivat', concentration: 'Extrait de Parfum', sizeMl: 50, family: 'Chypre', notes: ['Ananas', 'Bergamotto', 'Muschio di quercia', 'Patchouli'], retailPrice: 210, image: 'bottle-1.png', ean: '8681008055081' },
+  { id: 'ormonde-jayne-taif-50', brand: 'Ormonde Jayne', name: 'Ta’if', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Floreale', notes: ['Rosa', 'Dattero', 'Zafferano', 'Pepe rosa'], retailPrice: 170 },
+  { id: 'orto-parisi-megamare-50', brand: 'Orto Parisi', name: 'Megamare', concentration: 'Parfum', sizeMl: 50, family: 'Aromatico', notes: ['Alga', 'Accordo marino', 'Ambra grigia'], retailPrice: 220 },
+  { id: 'orto-parisi-terroni-50', brand: 'Orto Parisi', name: 'Terroni', concentration: 'Parfum', sizeMl: 50, family: 'Legnoso', notes: ['Terra', 'Ambra grigia', 'Cuoio', 'Cedro'], retailPrice: 210, image: 'bottle-6.png', ean: '8058774090014' },
+  { id: 'pdm-delina-75', brand: 'Parfums de Marly', name: 'Delina', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Floreale', notes: ['Rosa turca', 'Litchi', 'Rabarbaro', 'Vaniglia'], retailPrice: 300 },
+  { id: 'pdm-layton-125', brand: 'Parfums de Marly', name: 'Layton', concentration: 'Eau de Parfum', sizeMl: 125, family: 'Ambrato', notes: ['Mela', 'Lavanda', 'Cardamomo', 'Vaniglia'], retailPrice: 300 },
+  { id: 'penhaligons-halfeti-100', brand: 'Penhaligon’s', name: 'Halfeti', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Zafferano', 'Rosa', 'Oud', 'Cuoio'], retailPrice: 270 },
+  { id: 'profumum-acqua-sale-100', brand: 'Profumum Roma', name: 'Acqua e Sale', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Alga', 'Mirto', 'Salvia', 'Accordo marino'], retailPrice: 230, image: 'bottle-4.png', ean: '8032865620012' },
+  { id: 'rasasi-hawas-100', brand: 'Rasasi', name: 'Hawas for Him', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Mela', 'Cannella', 'Prugna', 'Ambra grigia'], retailPrice: 60 },
+  { id: 'piguet-fracas-100', brand: 'Robert Piguet', name: 'Fracas', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Floreale', notes: ['Tuberosa', 'Gelsomino', 'Gardenia', 'Muschio'], retailPrice: 170 },
+  { id: 'roja-elysium-100', brand: 'Roja Parfums', name: 'Elysium', concentration: 'Parfum', sizeMl: 100, family: 'Agrumato', notes: ['Pompelmo', 'Vetiver', 'Ambra grigia', 'Pepe rosa'], retailPrice: 410 },
+  { id: 'lutens-ambre-sultan-50', brand: 'Serge Lutens', name: 'Ambre Sultan', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Ambrato', notes: ['Ambra', 'Origano', 'Mirto', 'Patchouli'], retailPrice: 160 },
+  { id: 'lutens-chergui-50', brand: 'Serge Lutens', name: 'Chergui', concentration: 'Eau de Parfum', sizeMl: 50, year: 'Bell jar, 2008', family: 'Ambrato', notes: ['Tabacco', 'Miele', 'Fieno', 'Incenso'], retailPrice: 260, image: 'bottle-3.png', ean: '3700358123358' },
+  { id: 'sospiro-erba-pura-100', brand: 'Sospiro', name: 'Erba Pura', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Fruttato', notes: ['Arancia', 'Limone', 'Frutta', 'Muschio bianco'], retailPrice: 240 },
+  { id: 'tauer-air-desert-marocain-50', brand: 'Tauer Perfumes', name: 'L’Air du Désert Marocain', concentration: 'Eau de Parfum', sizeMl: 50, family: 'Ambrato', notes: ['Coriandolo', 'Cumino', 'Cisto', 'Cedro'], retailPrice: 150 },
+  { id: 'tdc-sel-de-vetiver-100', brand: 'The Different Company', name: 'Sel de Vétiver', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Legnoso', notes: ['Vetiver', 'Sale', 'Cardamomo', 'Pompelmo'], retailPrice: 170 },
+  { id: 'tiziana-terenzi-kirke-100', brand: 'Tiziana Terenzi', name: 'Kirkè', concentration: 'Extrait de Parfum', sizeMl: 100, year: '2015', family: 'Fruttato', notes: ['Frutto della passione', 'Pesca', 'Mughetto', 'Muschio'], retailPrice: 245, image: 'bottle-8.png', ean: '8016741832512' },
+  { id: 'unum-lavs-100', brand: 'Unum', name: 'LAVS', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Incenso', 'Mirra', 'Legni'], retailPrice: 185 },
+  { id: 'vca-bois-diris-75', brand: 'Van Cleef & Arpels', name: 'Bois d’Iris', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Legnoso', notes: ['Iris', 'Incenso', 'Vetiver'], retailPrice: 190 },
+  { id: 'vca-orchid-leather-75', brand: 'Van Cleef & Arpels', name: 'Orchid Leather', concentration: 'Eau de Parfum', sizeMl: 75, family: 'Cuoio', notes: ['Orchidea', 'Cuoio', 'Zafferano'], retailPrice: 190 },
+  { id: 'vilhelm-mango-skin-100', brand: 'Vilhelm Parfumerie', name: 'Mango Skin', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Fruttato', notes: ['Mango', 'Ribes nero', 'Muschio'], retailPrice: 265 },
+  { id: 'xerjoff-alexandria-ii-100', brand: 'Xerjoff', name: 'Alexandria II', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Ambrato', notes: ['Oud', 'Rosa', 'Lavanda', 'Cannella'], retailPrice: 420 },
+  { id: 'xerjoff-naxos-100', brand: 'Xerjoff', name: 'Naxos', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Gourmand', notes: ['Miele', 'Tabacco', 'Lavanda', 'Vaniglia'], retailPrice: 265, image: 'bottle-3.png', ean: '8033488155612' },
+  { id: 'xerjoff-torino21-100', brand: 'Xerjoff', name: 'Torino21', concentration: 'Eau de Parfum', sizeMl: 100, family: 'Aromatico', notes: ['Menta', 'Basilico', 'Limone', 'Lavanda'], retailPrice: 230 },
+  { id: 'zoologist-bat-60', brand: 'Zoologist', name: 'Bat', concentration: 'Eau de Parfum', sizeMl: 60, family: 'Fruttato', notes: ['Fico', 'Banana', 'Terra', 'Muschio'], retailPrice: 165 },
+  { id: 'zoologist-bee-60', brand: 'Zoologist', name: 'Bee', concentration: 'Eau de Parfum', sizeMl: 60, family: 'Gourmand', notes: ['Miele', 'Cera d’api', 'Fiori d’arancio', 'Vaniglia'], retailPrice: 165 },
 ]
 
+export const catalogue: CatalogueEntry[] = rawCatalogue.map((c, i) => ({ ...c, image: c.image ?? bottle(i) }))
+
+/** First letter used by the A–Z index of the database (brand name, ignoring "L’" and similar). */
+export const indexLetter = (brand: string) => brand.replace(/^(L’|L'|The )/, '').charAt(0).toUpperCase()
+export const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+
 export const members: Member[] = [
-  { id: 'm1', handle: 'giulia.iris', city: 'Milano', memberSince: '2021', salesCompleted: 34, rating: 4.9, reviewCount: 31, verificationsPassed: 12, identityVerified: true, lastSeen: 'oggi' },
-  { id: 'm2', handle: 'nasodiroma', city: 'Roma', memberSince: '2019', salesCompleted: 78, rating: 4.95, reviewCount: 70, verificationsPassed: 29, identityVerified: true, lastSeen: 'oggi' },
-  { id: 'm3', handle: 'vetiver_e_sale', city: 'Genova', memberSince: '2022', salesCompleted: 11, rating: 4.8, reviewCount: 10, verificationsPassed: 4, identityVerified: true, lastSeen: 'ieri' },
-  { id: 'm4', handle: 'ambraoud.to', city: 'Torino', memberSince: '2020', salesCompleted: 52, rating: 4.85, reviewCount: 47, verificationsPassed: 18, identityVerified: true, lastSeen: '2 giorni fa' },
-  { id: 'm5', handle: 'fiordinotte', city: 'Firenze', memberSince: '2023', salesCompleted: 6, rating: 5, reviewCount: 6, verificationsPassed: 2, identityVerified: true, lastSeen: 'oggi' },
-  { id: 'm6', handle: 'iris.nera', city: 'Bologna', memberSince: '2026', salesCompleted: 1, rating: 5, reviewCount: 1, verificationsPassed: 1, identityVerified: true, lastSeen: 'oggi' },
+  { id: 'm1', handle: 'giulia.iris', city: 'Milano', memberSince: '2021', salesCompleted: 34, rating: 4.9, reviewCount: 31, verificationsPassed: 12, identityVerified: true, lastSeen: 'oggi', bio: 'Collezionista di chypre e iris. Vendo quello che ho in doppio.', favouriteFamilies: ['Chypre', 'Floreale'] },
+  { id: 'm2', handle: 'nasodiroma', city: 'Roma', memberSince: '2019', salesCompleted: 78, rating: 4.95, reviewCount: 70, verificationsPassed: 29, identityVerified: true, lastSeen: 'oggi', bio: 'Nel mondo della nicchia dal 2012. Spedisco con cura maniacale.', favouriteFamilies: ['Ambrato', 'Cuoio'] },
+  { id: 'm3', handle: 'vetiver_e_sale', city: 'Genova', memberSince: '2022', salesCompleted: 11, rating: 4.8, reviewCount: 10, verificationsPassed: 4, identityVerified: true, lastSeen: 'ieri', bio: 'Profumi marini e legnosi, possibilmente fuori dal coro.', favouriteFamilies: ['Legnoso', 'Aromatico'] },
+  { id: 'm4', handle: 'ambraoud.to', city: 'Torino', memberSince: '2020', salesCompleted: 52, rating: 4.85, reviewCount: 47, verificationsPassed: 18, identityVerified: true, lastSeen: '2 giorni fa', bio: 'Oud, resine e vecchi batch. Rispondo sempre entro sera.', favouriteFamilies: ['Ambrato', 'Legnoso'] },
+  { id: 'm5', handle: 'fiordinotte', city: 'Firenze', memberSince: '2023', salesCompleted: 6, rating: 5, reviewCount: 6, verificationsPassed: 2, identityVerified: true, lastSeen: 'oggi', bio: 'Tuberose e fiori bianchi. Sto alleggerendo la collezione.', favouriteFamilies: ['Floreale', 'Gourmand'] },
+  { id: 'm6', handle: 'iris.nera', city: 'Bologna', memberSince: '2026', salesCompleted: 1, rating: 5, reviewCount: 1, verificationsPassed: 1, identityVerified: true, lastSeen: 'oggi', bio: 'Nuova nel marketplace, nella community dal primo giorno.', favouriteFamilies: ['Fruttato', 'Muschiato'] },
 ]
 
 /** The signed-in member in the prototype. A new seller, so limits and automatic checks are visible. */
 export const currentMemberId = 'm6'
 
 export const listings: Listing[] = [
-  { id: 'a1001', catalogueId: 'mfk-br540-extrait-70', sellerId: 'm2', price: 289, fillPercent: 90, condition: 'Ottimo', storage: 'Al buio, in scatola', shipsFrom: 'Roma', batchCode: '2E01', hasBox: true, hasReceipt: true, verified: true, featured: true, listedAt: '2026-11-05', description: 'Acquistato in boutique a Parigi nel 2025. Usato poche volte in occasioni serali. Tappo e atomizzatore perfetti.' },
-  { id: 'a1002', catalogueId: 'malle-portrait-100', sellerId: 'm1', price: 265, fillPercent: 75, condition: 'Ottimo', storage: 'Al buio, in scatola', shipsFrom: 'Milano', batchCode: 'L83A', hasBox: true, hasReceipt: false, verified: true, featured: true, listedAt: '2026-11-04', description: 'Un classico che ho amato molto, ma ne ho un secondo flacone. Lieve segno sul lato del tappo, visibile in foto.' },
-  { id: 'a1003', catalogueId: 'xerjoff-naxos-100', sellerId: 'm4', price: 175, fillPercent: 85, condition: 'Come nuovo', storage: 'Al buio, in scatola', shipsFrom: 'Torino', batchCode: 'NX2301', hasBox: true, hasReceipt: true, verified: false, featured: true, listedAt: '2026-11-06', description: 'Batch 2023. Cedo perché in inverno preferisco profumi più secchi.' },
-  { id: 'a1004', catalogueId: 'lelabo-santal33-100', sellerId: 'm3', price: 160, fillPercent: 70, condition: 'Buono', storage: 'Mensola, lontano dalla luce', shipsFrom: 'Genova', batchCode: '31JUL24', hasBox: false, hasReceipt: false, verified: false, listedAt: '2026-11-06', description: 'Etichetta stampata con data di produzione luglio 2024. Qualche graffio sul vetro alla base.' },
-  { id: 'a1005', catalogueId: 'amouage-interlude-man-100', sellerId: 'm2', price: 210, fillPercent: 80, condition: 'Ottimo', storage: 'Armadio o cassetto', shipsFrom: 'Roma', batchCode: 'A19K', hasBox: true, hasReceipt: false, verified: true, listedAt: '2026-11-03', description: 'Versione con tappo in resina nera. Proiezione potente, una spruzzata basta.' },
-  { id: 'a1006', catalogueId: 'profumum-acqua-sale-100', sellerId: 'm5', price: 120, fillPercent: 65, condition: 'Buono', storage: 'Mensola, lontano dalla luce', shipsFrom: 'Firenze', batchCode: 'PR0422', hasBox: false, hasReceipt: true, verified: false, listedAt: '2026-11-05', description: 'Perfetto per l’estate. Allego scontrino della profumeria di Firenze.' },
-  { id: 'a1007', catalogueId: 'orto-parisi-terroni-50', sellerId: 'm4', price: 140, fillPercent: 100, condition: 'Nuovo sigillato', storage: 'Al buio, in scatola', shipsFrom: 'Torino', batchCode: 'OP-T-118', hasBox: true, hasReceipt: true, verified: false, listedAt: '2026-11-06', description: 'Ancora nel cellophane: regalo doppio.' },
-  { id: 'a1008', catalogueId: 'lutens-chergui-50', sellerId: 'm1', price: 330, fillPercent: 60, condition: 'Segni d’uso', storage: 'Armadio o cassetto', shipsFrom: 'Milano', batchCode: 'B08C', hasBox: true, hasReceipt: false, verified: true, featured: true, listedAt: '2026-11-02', description: 'Bell jar della prima formulazione, 2008. Pezzo da collezione, fuori produzione.' },
-  { id: 'a1009', catalogueId: 'tiziana-terenzi-kirke-100', sellerId: 'm6', price: 145, fillPercent: 80, condition: 'Ottimo', storage: 'Armadio o cassetto', shipsFrom: 'Bologna', batchCode: 'TT15K', hasBox: false, hasReceipt: false, verified: false, listedAt: '2026-11-04', description: 'Fruttato e luminoso, firma inconfondibile. Senza scatola.' },
-  { id: 'a1010', catalogueId: 'nishane-hacivat-100', sellerId: 'm3', price: 125, fillPercent: 85, condition: 'Ottimo', storage: 'Al buio, in scatola', shipsFrom: 'Genova', batchCode: 'NH2210', hasBox: true, hasReceipt: false, verified: true, listedAt: '2026-11-01', description: 'Extrait 50 ml. Cedo per fare spazio nella collezione.' },
-  { id: 'a1011', catalogueId: 'mfk-br540-extrait-70', sellerId: 'm5', price: 240, fillPercent: 70, condition: 'Buono', storage: 'Armadio o cassetto', shipsFrom: 'Firenze', batchCode: '1F12', hasBox: false, hasReceipt: false, verified: false, listedAt: '2026-10-30', description: 'Senza scatola. Codice lotto leggibile alla base.' },
-  { id: 'a1012', catalogueId: 'byredo-gypsy-water-100', sellerId: 'm2', price: 135, fillPercent: 55, condition: 'Buono', storage: 'Mensola, lontano dalla luce', shipsFrom: 'Roma', batchCode: '9C21', hasBox: true, hasReceipt: false, verified: false, listedAt: '2026-10-29', description: 'Poco più di metà flacone, prezzo adeguato al livello.' },
+  { id: 'a1001', catalogueId: 'mfk-br540-extrait-70', sellerId: 'm2', price: 289, fillPercent: 90, condition: 'Ottimo', storage: 'Al buio, in scatola', shipsFrom: 'Roma', batchCode: '2E01', hasBox: true, hasReceipt: true, verified: true, featured: true, listedAt: '2026-11-29', description: 'Acquistato in boutique a Parigi nel 2025. Usato poche volte in occasioni serali. Tappo e atomizzatore perfetti.' },
+  { id: 'a1002', catalogueId: 'malle-portrait-100', sellerId: 'm1', price: 265, fillPercent: 75, condition: 'Ottimo', storage: 'Al buio, in scatola', shipsFrom: 'Milano', batchCode: 'L83A', hasBox: true, hasReceipt: false, verified: true, featured: true, listedAt: '2026-11-28', description: 'Un classico che ho amato molto, ma ne ho un secondo flacone. Lieve segno sul lato del tappo, visibile in foto.' },
+  { id: 'a1003', catalogueId: 'xerjoff-naxos-100', sellerId: 'm4', price: 175, fillPercent: 85, condition: 'Come nuovo', storage: 'Al buio, in scatola', shipsFrom: 'Torino', batchCode: 'NX2301', hasBox: true, hasReceipt: true, verified: false, featured: true, listedAt: '2026-11-30', description: 'Batch 2023. Cedo perché in inverno preferisco profumi più secchi.' },
+  { id: 'a1004', catalogueId: 'lelabo-santal33-100', sellerId: 'm3', price: 160, fillPercent: 70, condition: 'Buono', storage: 'Mensola, lontano dalla luce', shipsFrom: 'Genova', batchCode: '31JUL24', hasBox: false, hasReceipt: false, verified: false, listedAt: '2026-11-30', description: 'Etichetta stampata con data di produzione luglio 2024. Qualche graffio sul vetro alla base.' },
+  { id: 'a1005', catalogueId: 'amouage-interlude-man-100', sellerId: 'm2', price: 210, fillPercent: 80, condition: 'Ottimo', storage: 'Armadio o cassetto', shipsFrom: 'Roma', batchCode: 'A19K', hasBox: true, hasReceipt: false, verified: true, listedAt: '2026-11-27', description: 'Versione con tappo in resina nera. Proiezione potente, una spruzzata basta.' },
+  { id: 'a1006', catalogueId: 'profumum-acqua-sale-100', sellerId: 'm5', price: 120, fillPercent: 65, condition: 'Buono', storage: 'Mensola, lontano dalla luce', shipsFrom: 'Firenze', batchCode: 'PR0422', hasBox: false, hasReceipt: true, verified: false, listedAt: '2026-11-29', description: 'Perfetto per l’estate. Allego scontrino della profumeria di Firenze.' },
+  { id: 'a1007', catalogueId: 'orto-parisi-terroni-50', sellerId: 'm4', price: 140, fillPercent: 100, condition: 'Nuovo sigillato', storage: 'Al buio, in scatola', shipsFrom: 'Torino', batchCode: 'OP-T-118', hasBox: true, hasReceipt: true, verified: false, listedAt: '2026-11-30', description: 'Ancora nel cellophane: regalo doppio.' },
+  { id: 'a1008', catalogueId: 'lutens-chergui-50', sellerId: 'm1', price: 330, fillPercent: 60, condition: 'Segni d’uso', storage: 'Armadio o cassetto', shipsFrom: 'Milano', batchCode: 'B08C', hasBox: true, hasReceipt: false, verified: true, featured: true, listedAt: '2026-11-26', description: 'Bell jar della prima formulazione, 2008. Pezzo da collezione, fuori produzione.' },
+  { id: 'a1009', catalogueId: 'tiziana-terenzi-kirke-100', sellerId: 'm6', price: 145, fillPercent: 80, condition: 'Ottimo', storage: 'Armadio o cassetto', shipsFrom: 'Bologna', batchCode: 'TT15K', hasBox: false, hasReceipt: false, verified: false, listedAt: '2026-11-28', description: 'Fruttato e luminoso, firma inconfondibile. Senza scatola.' },
+  { id: 'a1010', catalogueId: 'nishane-hacivat-100', sellerId: 'm3', price: 125, fillPercent: 85, condition: 'Ottimo', storage: 'Al buio, in scatola', shipsFrom: 'Genova', batchCode: 'NH2210', hasBox: true, hasReceipt: false, verified: true, listedAt: '2026-11-25', description: 'Extrait 50 ml. Cedo per fare spazio nella collezione.' },
+  { id: 'a1011', catalogueId: 'mfk-br540-extrait-70', sellerId: 'm5', price: 240, fillPercent: 70, condition: 'Buono', storage: 'Armadio o cassetto', shipsFrom: 'Firenze', batchCode: '1F12', hasBox: false, hasReceipt: false, verified: false, listedAt: '2026-11-24', description: 'Senza scatola. Codice lotto leggibile alla base.' },
+  { id: 'a1012', catalogueId: 'byredo-gypsy-water-100', sellerId: 'm2', price: 135, fillPercent: 55, condition: 'Buono', storage: 'Mensola, lontano dalla luce', shipsFrom: 'Roma', batchCode: '9C21', hasBox: true, hasReceipt: false, verified: false, listedAt: '2026-11-23', description: 'Poco più di metà flacone, prezzo adeguato al livello.' },
+  { id: 'a1013', catalogueId: 'creed-aventus-100', sellerId: 'm2', price: 255, fillPercent: 85, condition: 'Ottimo', storage: 'Al buio, in scatola', shipsFrom: 'Roma', batchCode: 'A4223J01', hasBox: true, hasReceipt: true, verified: true, featured: true, listedAt: '2026-11-30', description: 'Batch 2023, fruttato e affumicato al punto giusto. Scontrino della boutique incluso.' },
+  { id: 'a1014', catalogueId: 'pdm-layton-125', sellerId: 'm4', price: 195, fillPercent: 80, condition: 'Ottimo', storage: 'Armadio o cassetto', shipsFrom: 'Torino', batchCode: '3A01', hasBox: true, hasReceipt: false, verified: false, listedAt: '2026-11-29', description: 'Lo indossavo solo d’inverno. Erogatore perfetto.' },
+  { id: 'a1015', catalogueId: 'pdm-delina-75', sellerId: 'm1', price: 190, fillPercent: 75, condition: 'Ottimo', storage: 'Al buio, in scatola', shipsFrom: 'Milano', batchCode: '2B11', hasBox: true, hasReceipt: false, verified: false, listedAt: '2026-11-27', description: 'Rosa e litchi, molto femminile. Scatola in ottime condizioni.' },
+  { id: 'a1016', catalogueId: 'kilian-angels-share-50', sellerId: 'm5', price: 160, fillPercent: 70, condition: 'Buono', storage: 'Armadio o cassetto', shipsFrom: 'Firenze', batchCode: 'K2210', hasBox: false, hasReceipt: false, verified: false, listedAt: '2026-11-30', description: 'Senza la scatola-cofanetto, solo flacone e tappo.' },
+  { id: 'a1017', catalogueId: 'diptyque-philosykos-100', sellerId: 'm3', price: 85, fillPercent: 60, condition: 'Buono', storage: 'Mensola, lontano dalla luce', shipsFrom: 'Genova', batchCode: '4F03', hasBox: false, hasReceipt: false, verified: false, listedAt: '2026-11-26', description: 'Fico verde, perfetto per la primavera.' },
+  { id: 'a1018', catalogueId: 'initio-side-effect-90', sellerId: 'm4', price: 210, fillPercent: 90, condition: 'Come nuovo', storage: 'Al buio, in scatola', shipsFrom: 'Torino', batchCode: 'IN0922', hasBox: true, hasReceipt: true, verified: false, listedAt: '2026-11-28', description: 'Provato poche volte, troppo dolce per me.' },
+  { id: 'a1019', catalogueId: 'memo-irish-leather-75', sellerId: 'm2', price: 170, fillPercent: 80, condition: 'Ottimo', storage: 'Al buio, in scatola', shipsFrom: 'Roma', batchCode: 'M1L21', hasBox: true, hasReceipt: false, verified: true, listedAt: '2026-11-22', description: 'Cuoio verde e ginepro, un capolavoro irlandese.' },
+  { id: 'a1020', catalogueId: 'zoologist-bee-60', sellerId: 'm6', price: 95, fillPercent: 75, condition: 'Ottimo', storage: 'Armadio o cassetto', shipsFrom: 'Bologna', batchCode: 'ZB24', hasBox: true, hasReceipt: false, verified: false, listedAt: '2026-11-30', description: 'Miele e cera d’api, avvolgente. Cedo per cambiare stagione.' },
 ]
 
 export const reviews: Review[] = [
@@ -167,13 +243,16 @@ export const reviews: Review[] = [
   { id: 'r5', memberId: 'm3', author: 'giulia.iris', role: 'venditore', rating: 5, date: '2026-08-14', text: 'Acquirente puntuale, ha confermato la ricezione subito.' },
   { id: 'r6', memberId: 'm5', author: 'vetiver_e_sale', role: 'acquirente', rating: 5, date: '2026-10-18', text: 'Comunicazione chiara, flacone ben protetto.' },
   { id: 'r7', memberId: 'm6', author: 'ambraoud.to', role: 'acquirente', rating: 5, date: '2026-10-12', text: 'Prima vendita e già impeccabile: foto chiare e flacone identico.' },
+  { id: 'r8', memberId: 'm1', author: 'iris.nera', role: 'acquirente', rating: 5, date: '2026-11-20', text: 'Gentilissima, ha risposto a ogni domanda sul batch.' },
+  { id: 'r9', memberId: 'm4', author: 'vetiver_e_sale', role: 'acquirente', rating: 5, date: '2026-11-08', text: 'Pacco a prova di bomba, livello identico alle foto.' },
 ]
 
 // ——— Helpers ———
 
 export const getCatalogueEntry = (id: string) => catalogue.find((c) => c.id === id)
-export const getCatalogueByEan = (ean: string) => catalogue.find((c) => c.ean === ean.replace(/\D/g, ''))
+export const getCatalogueByEan = (ean: string) => catalogue.find((c) => c.ean && c.ean === ean.replace(/\D/g, ''))
 export const getMember = (id: string) => members.find((m) => m.id === id)
+export const getMemberByHandle = (handle: string) => members.find((m) => m.handle === handle)
 export const getListing = (id: string) => listings.find((l) => l.id === id)
 export const currentMember = () => getMember(currentMemberId)!
 
@@ -187,8 +266,9 @@ export function viewListing(l: Listing): ListingView {
 }
 
 export const allListings = (): ListingView[] => listings.map(viewListing)
+export const recentListings = (n: number) => [...allListings()].sort((a, b) => b.listedAt.localeCompare(a.listedAt)).slice(0, n)
 
-export const brands = Array.from(new Set(catalogue.map((c) => c.brand))).sort()
+export const brands = Array.from(new Set(catalogue.map((c) => c.brand))).sort((a, b) => indexLetter(a).localeCompare(indexLetter(b)) || a.localeCompare(b))
 export const allNotes = Array.from(new Set(catalogue.flatMap((c) => c.notes))).sort()
 export const sizes = Array.from(new Set(catalogue.map((c) => c.sizeMl))).sort((a, b) => a - b)
 
@@ -219,8 +299,7 @@ export const assessListing = (l: ListingView) =>
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
-export const buyerProtectionFee = (price: number) =>
-  round2(platformSettings.buyerProtectionFixed + (price * platformSettings.buyerProtectionPercent) / 100)
+export const buyerProtectionFee = (price: number) => round2((price * platformSettings.buyerProtectionPercent) / 100)
 
 export const sellerCommission = (price: number) => round2((price * platformSettings.sellerCommissionPercent) / 100)
 
@@ -228,8 +307,9 @@ export const sellerCommission = (price: number) => round2((price * platformSetti
 export function checkoutBreakdown(price: number, withVerification: boolean) {
   const s = platformSettings
   const protection = buyerProtectionFee(price)
+  const service = s.buyerServiceFee
   const verification = withVerification ? s.verificationFee : 0
-  return { price, shipping: s.shippingFlat, protection, verification, total: round2(price + s.shippingFlat + protection + verification) }
+  return { price, shipping: s.shippingFlat, protection, service, verification, total: round2(price + s.shippingFlat + protection + service + verification) }
 }
 
 // ——— Price reference (ch. 4.4 and 5.1) ———
@@ -261,9 +341,9 @@ export const formatEUR = (n: number) =>
 export const imageUrl = (file: string, w: number, h?: number) =>
   `/.netlify/images?url=/img/${file}&w=${w}${h ? `&h=${h}&fit=cover` : ''}&fm=webp&q=78`
 
-// ——— Orders ———
+// ——— Orders: one demo order for every state described in chapter 5 ———
 
-export type OrderStepState = 'done' | 'current' | 'upcoming'
+export type OrderStepState = 'done' | 'current' | 'upcoming' | 'failed'
 export interface OrderStep {
   label: string
   detail: string
@@ -272,38 +352,129 @@ export interface OrderStep {
   tracking?: string
 }
 
-export const sampleOrder = {
-  id: 'SH-24817',
-  listingId: 'a1008',
-  buyer: 'iris.nera',
-  placedAt: '2026-11-03',
-  /** 'automatica' when the risk rule triggered it, 'richiesta' when the buyer asked for it. */
-  verification: 'richiesta' as 'automatica' | 'richiesta',
-  steps: [
-    { label: 'Pagamento trattenuto', detail: 'Il fornitore dei pagamenti custodisce la somma fino alla chiusura dell’ordine.', date: '3 nov', state: 'done' },
-    { label: 'Spedito al punto di verifica', detail: 'Venditore → specialisti Scent House, Milano. Etichetta generata dal servizio, assicurazione inclusa.', date: '4 nov', state: 'done', tracking: 'Poste 0583 2211 9087' },
-    { label: 'Verifica dello specialista', detail: 'Autenticità, livello del liquido e condizioni rispetto all’annuncio.', date: '6 nov', state: 'current' },
-    { label: 'Spedito a te', detail: 'Lo specialista fotografa il flacone imballato e lo inoltra con il sigillo Scent House.', state: 'upcoming' },
-    { label: 'Consegna e 48 ore per decidere', detail: 'Confermi la ricezione o apri una contestazione. Senza azioni, il pagamento si sblocca da solo.', state: 'upcoming' },
-  ] as OrderStep[],
-}
+export type OrderStage =
+  | 'in_verifica' // bottle at the verification point
+  | 'da_spedire' // seller side: label ready, packaging guidance
+  | 'consegnato' // buyer has 48 hours to confirm or dispute
+  | 'falso' // verification failed: not authentic
+  | 'non_conforme' // authentic, but not as described: buyer chooses
+  | 'contestato' // dispute open, photos compared
+  | 'completato' // confirmed, both parties rate
 
-export interface OrderSummary {
+export interface Order {
   id: string
   listingId: string
   side: 'acquisto' | 'vendita'
   counterpart: string
-  date: string
+  placedAt: string
+  /** 'automatica' when the risk rule triggered it, 'richiesta' when the buyer asked for it. */
+  verification: 'automatica' | 'richiesta' | null
+  stage: OrderStage
+  title: string
+  intro: string
   status: string
-  tone: 'progress' | 'done' | 'action'
+  tone: 'progress' | 'done' | 'action' | 'problem'
+  steps: OrderStep[]
 }
 
-export const orderSummaries: OrderSummary[] = [
-  { id: 'SH-24817', listingId: 'a1008', side: 'acquisto', counterpart: 'giulia.iris', date: '3 nov 2026', status: 'In verifica dagli specialisti', tone: 'progress' },
-  { id: 'SH-24602', listingId: 'a1010', side: 'acquisto', counterpart: 'vetiver_e_sale', date: '21 ott 2026', status: 'Completato · lascia una valutazione', tone: 'action' },
-  { id: 'SH-24790', listingId: 'a1009', side: 'vendita', counterpart: 'nasodiroma', date: '2 nov 2026', status: 'Da spedire · etichetta pronta', tone: 'action' },
-  { id: 'SH-24411', listingId: 'a1006', side: 'vendita', counterpart: 'ambraoud.to', date: '9 ott 2026', status: 'Pagamento rilasciato', tone: 'done' },
+const paid = (date: string): OrderStep => ({ label: 'Pagamento trattenuto', detail: 'Il fornitore dei pagamenti custodisce la somma fino alla chiusura dell’ordine.', date, state: 'done' })
+
+export const orders: Order[] = [
+  {
+    id: 'SH-24817', listingId: 'a1008', side: 'acquisto', counterpart: 'giulia.iris', placedAt: '2026-11-26', verification: 'richiesta', stage: 'in_verifica',
+    title: 'In verifica dagli specialisti', status: 'In verifica dagli specialisti', tone: 'progress',
+    intro: 'Il flacone è al punto di verifica. Riceverai qui la scheda del controllo; se tutto corrisponde all’annuncio parte verso di te con il sigillo Scent House.',
+    steps: [
+      paid('26 nov'),
+      { label: 'Spedito al punto di verifica', detail: 'Venditore → specialisti Scent House, Milano. Etichetta generata dal servizio, assicurazione inclusa.', date: '27 nov', state: 'done', tracking: 'Poste 0583 2211 9087' },
+      { label: 'Verifica dello specialista', detail: 'Autenticità, livello del liquido e condizioni rispetto all’annuncio.', date: '29 nov', state: 'current' },
+      { label: 'Spedito a te', detail: 'Lo specialista fotografa il flacone imballato e lo inoltra con il sigillo Scent House.', state: 'upcoming' },
+      { label: 'Consegna e 48 ore per decidere', detail: 'Confermi la ricezione o apri una contestazione. Senza azioni, il pagamento si sblocca da solo.', state: 'upcoming' },
+    ],
+  },
+  {
+    id: 'SH-24790', listingId: 'a1009', side: 'vendita', counterpart: 'nasodiroma', placedAt: '2026-11-30', verification: 'automatica', stage: 'da_spedire',
+    title: 'Hai venduto un flacone', status: 'Da spedire al punto di verifica', tone: 'action',
+    intro: 'nasodiroma ha comprato il tuo Kirkè. La verifica è prevista: spediscilo agli specialisti con l’etichetta già pronta. Non anticipi nulla.',
+    steps: [
+      { label: 'Ordine confermato', detail: 'Il pagamento dell’acquirente è trattenuto dal fornitore dei pagamenti.', date: '30 nov', state: 'done' },
+      { label: 'Spedisci al punto di verifica', detail: 'Etichetta dell’operatore autorizzato, assicurazione inclusa. Carica le foto del flacone imballato.', state: 'current' },
+      { label: 'Verifica dello specialista', detail: 'Autenticità, livello e condizioni. La scheda resta legata all’annuncio.', state: 'upcoming' },
+      { label: 'Inoltro all’acquirente', detail: 'Le foto dell’invio sono scattate dagli specialisti.', state: 'upcoming' },
+      { label: 'Pagamento rilasciato', detail: 'Alla conferma dell’acquirente, o 48 ore dopo la consegna senza contestazioni. Poi il tuo livello sale.', state: 'upcoming' },
+    ],
+  },
+  {
+    id: 'SH-24833', listingId: 'a1019', side: 'acquisto', counterpart: 'nasodiroma', placedAt: '2026-11-22', verification: null, stage: 'consegnato',
+    title: 'Consegnato: hai 48 ore per decidere', status: 'Consegnato · conferma entro 48 ore', tone: 'action',
+    intro: 'Il pacco è arrivato oggi alle 10:12. Aprilo, controlla il flacone e scegli: confermi la ricezione oppure apri una contestazione con le foto dell’apertura.',
+    steps: [
+      paid('22 nov'),
+      { label: 'Spedito a te', detail: 'Venditore → Bologna. Il venditore ha caricato le foto del flacone imballato.', date: '24 nov', state: 'done', tracking: 'Poste 0583 9921 4410' },
+      { label: 'Consegnato', detail: 'Ritirato al punto di consegna.', date: 'oggi, 10:12', state: 'done' },
+      { label: 'Conferma o contesta', detail: 'Restano 46 ore. Senza azioni, il pagamento si sblocca da solo.', state: 'current' },
+    ],
+  },
+  {
+    id: 'SH-24841', listingId: 'a1013', side: 'acquisto', counterpart: 'nasodiroma', placedAt: '2026-11-18', verification: 'automatica', stage: 'falso',
+    title: 'Verifica non superata: ordine annullato', status: 'Annullato · rimborso totale', tone: 'problem',
+    intro: 'Gli specialisti hanno stabilito che il flacone non è autentico. L’ordine è annullato prima della consegna e ti rimborsiamo tutto, verifica compresa.',
+    steps: [
+      paid('18 nov'),
+      { label: 'Spedito al punto di verifica', detail: 'Venditore → specialisti Scent House, Milano.', date: '19 nov', state: 'done', tracking: 'Poste 0583 1180 2231' },
+      { label: 'Verifica: non autentico', detail: 'Codice di lotto non coerente con il marchio, tappo più leggero dell’originale, liquido di colore diverso.', date: '21 nov', state: 'failed' },
+      { label: 'Rimborso totale', detail: 'Prezzo, spedizione, protezione, commissione e verifica tornano sul tuo metodo di pagamento.', date: '21 nov', state: 'done' },
+    ],
+  },
+  {
+    id: 'SH-24852', listingId: 'a1014', side: 'acquisto', counterpart: 'ambraoud.to', placedAt: '2026-11-20', verification: 'richiesta', stage: 'non_conforme',
+    title: 'Autentico, ma diverso dall’annuncio', status: 'Scegli: accetti o annulli', tone: 'action',
+    intro: 'Il flacone è autentico, ma la scheda del controllo registra un livello più basso di quello dichiarato. Decidi tu se accettarlo com’è o annullare con rimborso integrale.',
+    steps: [
+      paid('20 nov'),
+      { label: 'Spedito al punto di verifica', detail: 'Venditore → specialisti Scent House, Milano.', date: '21 nov', state: 'done', tracking: 'Poste 0583 7712 0034' },
+      { label: 'Verifica: non conforme', detail: 'Autentico. Livello misurato 65% contro l’80% dichiarato.', date: '24 nov', state: 'failed' },
+      { label: 'La tua scelta', detail: 'Accetti il flacone com’è oppure annulli: il flacone torna al venditore a sue spese.', state: 'current' },
+    ],
+  },
+  {
+    id: 'SH-24760', listingId: 'a1016', side: 'acquisto', counterpart: 'fiordinotte', placedAt: '2026-11-10', verification: null, stage: 'contestato',
+    title: 'Contestazione aperta', status: 'Contestazione in esame', tone: 'problem',
+    intro: 'Hai segnalato un livello più basso del dichiarato. Il pagamento resta bloccato mentre la piattaforma confronta le foto dell’annuncio, della spedizione e della consegna.',
+    steps: [
+      paid('10 nov'),
+      { label: 'Spedito a te', detail: 'Venditore → Bologna, con foto dell’imballo.', date: '11 nov', state: 'done', tracking: 'Poste 0583 4410 7765' },
+      { label: 'Consegnato', detail: 'Ritirato al punto di consegna.', date: '13 nov', state: 'done' },
+      { label: 'Contestazione aperta', detail: 'Motivo: livello inferiore a quanto dichiarato. 3 foto dell’apertura caricate.', date: '13 nov', state: 'done' },
+      { label: 'Esame della piattaforma', detail: 'Un esperto confronta le tre serie di foto e decide sul rimborso.', state: 'current' },
+    ],
+  },
+  {
+    id: 'SH-24602', listingId: 'a1010', side: 'acquisto', counterpart: 'vetiver_e_sale', placedAt: '2026-10-21', verification: null, stage: 'completato',
+    title: 'Ordine completato', status: 'Completato · lascia una valutazione', tone: 'action',
+    intro: 'Hai confermato la ricezione: il pagamento è andato al venditore e la vendita è registrata nella sua storia. Lasciate una valutazione a vicenda.',
+    steps: [
+      paid('21 ott'),
+      { label: 'Spedito a te', detail: 'Venditore → Bologna.', date: '22 ott', state: 'done', tracking: 'Poste 0583 3321 0921' },
+      { label: 'Consegnato', detail: 'Ritirato al punto di consegna.', date: '24 ott', state: 'done' },
+      { label: 'Ricezione confermata', detail: 'Il pagamento è stato rilasciato al venditore.', date: '24 ott', state: 'done' },
+      { label: 'Valutazioni', detail: 'Acquirente e venditore si valutano a vicenda.', state: 'current' },
+    ],
+  },
+  {
+    id: 'SH-24411', listingId: 'a1006', side: 'vendita', counterpart: 'ambraoud.to', placedAt: '2026-10-09', verification: null, stage: 'completato',
+    title: 'Vendita conclusa', status: 'Pagamento rilasciato', tone: 'done',
+    intro: 'L’acquirente ha confermato la ricezione e il pagamento è stato rilasciato. La vendita è entrata nella tua storia di venditore.',
+    steps: [
+      { label: 'Ordine confermato', detail: 'Pagamento trattenuto.', date: '9 ott', state: 'done' },
+      { label: 'Spedito', detail: 'Con foto dell’imballo.', date: '10 ott', state: 'done', tracking: 'Poste 0583 1002 3388' },
+      { label: 'Consegnato e confermato', detail: 'Confermato dall’acquirente.', date: '12 ott', state: 'done' },
+      { label: 'Pagamento rilasciato', detail: 'Accreditato sul tuo conto.', date: '12 ott', state: 'done' },
+    ],
+  },
 ]
+
+export const getOrder = (id: string) => orders.find((o) => o.id === id)
 
 // ——— Personal area (ch. 5.1 and 5.3) ———
 
@@ -322,9 +493,10 @@ export interface MyListing {
 }
 
 export const myListings: MyListing[] = [
-  { id: 'd-301', catalogueId: 'byredo-gypsy-water-100', price: 120, fillPercent: 60, status: 'da_correggere', submittedAt: '5 nov 2026', editorialNote: 'La foto del codice di lotto è sfocata: rifalla da vicino, con luce laterale.' },
-  { id: 'd-302', catalogueId: 'profumum-acqua-sale-100', price: 110, fillPercent: 70, status: 'in_revisione', submittedAt: '6 nov 2026' },
-  { id: 'd-298', catalogueId: 'tiziana-terenzi-kirke-100', price: 145, fillPercent: 80, status: 'pubblicato', submittedAt: '3 nov 2026', listingId: 'a1009' },
+  { id: 'd-301', catalogueId: 'byredo-gypsy-water-100', price: 120, fillPercent: 60, status: 'da_correggere', submittedAt: '29 nov 2026', editorialNote: 'La foto del codice di lotto è sfocata: rifalla da vicino, con luce laterale.' },
+  { id: 'd-302', catalogueId: 'profumum-acqua-sale-100', price: 110, fillPercent: 70, status: 'in_revisione', submittedAt: '30 nov 2026' },
+  { id: 'd-298', catalogueId: 'tiziana-terenzi-kirke-100', price: 145, fillPercent: 80, status: 'venduto', submittedAt: '27 nov 2026', listingId: 'a1009' },
+  { id: 'd-305', catalogueId: 'zoologist-bee-60', price: 95, fillPercent: 75, status: 'pubblicato', submittedAt: '29 nov 2026', listingId: 'a1020' },
 ]
 
 export interface WishlistItem {
@@ -337,6 +509,7 @@ export interface WishlistItem {
 export const wishlist: WishlistItem[] = [
   { catalogueId: 'lutens-chergui-50', maxPrice: 300, alert: true },
   { catalogueId: 'malle-portrait-100', minFill: 70, alert: true },
+  { catalogueId: 'creed-aventus-100', maxPrice: 260, alert: true },
   { catalogueId: 'mancera-roses-vanille-120', alert: false },
 ]
 
@@ -350,6 +523,7 @@ export const wardrobe: WardrobeItem[] = [
   { catalogueId: 'byredo-gypsy-water-100', addedVia: 'codice a barre', fillPercent: 60 },
   { catalogueId: 'profumum-acqua-sale-100', addedVia: 'codice a barre', fillPercent: 70 },
   { catalogueId: 'nishane-hacivat-100', addedVia: 'manuale', fillPercent: 95 },
+  { catalogueId: 'jhag-not-a-perfume-100', addedVia: 'manuale', fillPercent: 40 },
 ]
 
 // ——— Community requests (ch. 4.4 and 5.3) ———
@@ -367,25 +541,178 @@ export interface CommunityRequest {
 }
 
 export const communityRequests: CommunityRequest[] = [
-  { id: 'q1', author: 'vetiver_e_sale', title: 'Serge Lutens Chergui, bell jar', catalogueId: 'lutens-chergui-50', detail: 'Cerco la prima formulazione, anche al 50%. Va bene senza scatola.', maxPrice: 300, createdAt: '5 nov 2026', responses: 2 },
-  { id: 'q2', author: 'giulia.iris', title: 'L’Artisan Parfumeur Dzing! (fuori produzione)', detail: 'Il flacone pre-2015, quello con l’etichetta crema. Qualsiasi livello sopra il 40%.', createdAt: '4 nov 2026', responses: 0 },
-  { id: 'q3', author: 'fiordinotte', title: 'Frédéric Malle Portrait of a Lady', catalogueId: 'malle-portrait-100', detail: 'Almeno 70%, preferibilmente con scatola.', maxPrice: 280, createdAt: '2 nov 2026', responses: 1 },
-  { id: 'q4', author: 'ambraoud.to', title: 'Amouage Jubilation XXV, vecchio batch', detail: 'Batch precedenti al 2019. Pago la verifica io.', maxPrice: 260, createdAt: '30 ott 2026', responses: 3 },
+  { id: 'q1', author: 'vetiver_e_sale', title: 'Serge Lutens Chergui, bell jar', catalogueId: 'lutens-chergui-50', detail: 'Cerco la prima formulazione, anche al 50%. Va bene senza scatola.', maxPrice: 300, createdAt: '30 nov 2026', responses: 2 },
+  { id: 'q2', author: 'giulia.iris', title: 'L’Artisan Parfumeur Dzing! (vecchia versione)', catalogueId: 'artisan-dzing-100', detail: 'Il flacone pre-2015, quello con l’etichetta crema. Qualsiasi livello sopra il 40%.', createdAt: '29 nov 2026', responses: 0 },
+  { id: 'q3', author: 'fiordinotte', title: 'Frédéric Malle Carnal Flower', catalogueId: 'malle-carnal-flower-100', detail: 'Almeno 70%, preferibilmente con scatola.', maxPrice: 300, createdAt: '27 nov 2026', responses: 1 },
+  { id: 'q4', author: 'ambraoud.to', title: 'Amouage Jubilation XXV, vecchio batch', catalogueId: 'amouage-jubilation-xxv-100', detail: 'Batch precedenti al 2019. Pago la verifica io.', maxPrice: 260, createdAt: '25 nov 2026', responses: 3 },
 ]
 
-// ——— Editorial content linked to the bottles changing hands (ch. 4.3 and 5) ———
+// ——— Magazine (ch. 4.3: four editorial lines) ———
+
+export type ArticleSection = 'Cultura olfattiva' | 'Brand e persone' | 'Cultura dello scambio' | 'Community'
+export const articleSections: ArticleSection[] = ['Cultura olfattiva', 'Brand e persone', 'Cultura dello scambio', 'Community']
 
 export interface Article {
   id: string
-  section: 'Cultura olfattiva' | 'Brand e persone' | 'Cultura dello scambio' | 'Community'
+  section: ArticleSection
   title: string
   excerpt: string
-  catalogueId?: string
+  author: string
+  date: string
+  minutes: number
+  catalogueIds: string[]
   image: string
+  body: string[]
 }
 
 export const articles: Article[] = [
-  { id: 'e1', section: 'Cultura dello scambio', title: 'Come leggere un codice di lotto', excerpt: 'Dove si trova, che cosa dice sull’anno di produzione e perché è la prima foto che chiediamo.', image: 'verification.png' },
-  { id: 'e2', section: 'Cultura olfattiva', title: 'Baccarat Rouge 540, perché è il più copiato', excerpt: 'Il successo sui social, i falsi in circolazione e i dettagli del flacone che li tradiscono.', catalogueId: 'mfk-br540-extrait-70', image: 'bottle-8.png' },
-  { id: 'e3', section: 'Cultura dello scambio', title: 'Il prezzo giusto di un flacone usato', excerpt: 'Livello, scatola, conservazione: come si costruisce l’intervallo che ti proponiamo quando vendi.', image: 'bottle-5.png' },
+  {
+    id: 'come-leggere-un-codice-di-lotto', section: 'Cultura dello scambio', title: 'Come leggere un codice di lotto', author: 'Redazione Scent House', date: '28 nov 2026', minutes: 6, image: 'verification.png',
+    excerpt: 'Dove si trova, che cosa dice sull’anno di produzione e perché è la prima foto che chiediamo a chi vende.', catalogueIds: ['lelabo-santal33-100', 'creed-aventus-100'],
+    body: [
+      'Il codice di lotto è una breve sequenza di lettere e numeri stampata o incisa sul fondo del flacone, sulla confezione o su entrambi. Serve al marchio per risalire alla produzione: in quale stabilimento, in che periodo, con quali materie prime.',
+      'Ogni casa usa un sistema proprio. Alcune stampano la data in chiaro, come Le Labo con il giorno, il mese e l’anno di produzione; altre usano codici da decifrare, dove una lettera indica l’anno e un numero il mese.',
+      'Per chi compra usato, il lotto è il primo elemento di coerenza: deve essere uguale sul flacone e sulla scatola, leggibile, e compatibile con il formato e la confezione in vendita in quel periodo. Per questo è la prima delle quattro foto obbligatorie, e la redazione restituisce gli annunci in cui non si legge.',
+    ],
+  },
+  {
+    id: 'baccarat-rouge-540-il-piu-copiato', section: 'Cultura olfattiva', title: 'Baccarat Rouge 540, perché è il più copiato', author: 'Redazione Scent House', date: '25 nov 2026', minutes: 5, image: 'bottle-8.png',
+    excerpt: 'Il successo sui social, i falsi in circolazione e i dettagli del flacone che li tradiscono.', catalogueIds: ['mfk-br540-extrait-70'],
+    body: [
+      'Pochi profumi hanno attraversato i social come Baccarat Rouge 540: zafferano, ambra e un accordo legnoso-zuccherino riconoscibile a metri di distanza. Più un profumo è desiderato, più circolano copie.',
+      'Le contraffazioni migliori imitano bene la scatola, ma raramente il peso del tappo, la qualità della stampa sul vetro e la coerenza del lotto. È per questo che i marchi più copiati sono uno dei tre fattori che fanno scattare la verifica automatica.',
+    ],
+  },
+  {
+    id: 'il-prezzo-giusto-di-un-flacone-usato', section: 'Cultura dello scambio', title: 'Il prezzo giusto di un flacone usato', author: 'Redazione Scent House', date: '22 nov 2026', minutes: 4, image: 'bottle-5.png',
+    excerpt: 'Livello, scatola, conservazione: come si costruisce l’intervallo che ti proponiamo quando vendi.', catalogueIds: [],
+    body: [
+      'Chi vende abitualmente toglie dal prezzo del nuovo tra il 20 e il 40 per cento, poi ragiona sul liquido rimasto. È lo stesso punto di partenza del riferimento che proponiamo.',
+      'Con il tempo, gli scambi conclusi sulla piattaforma pesano sempre di più: il riferimento diventa più fedele man mano che le vendite si accumulano.',
+    ],
+  },
+  {
+    id: 'naso-a-naso-con-un-profumiere-indipendente', section: 'Brand e persone', title: 'Naso a naso: tre domande a un profumiere indipendente', author: 'Redazione Scent House', date: '18 nov 2026', minutes: 7, image: 'bottle-6.png',
+    excerpt: 'Come nasce una fragranza in un piccolo laboratorio, e perché la nicchia italiana è così vivace.', catalogueIds: ['orto-parisi-terroni-50', 'profumum-acqua-sale-100'],
+    body: [
+      'Nei piccoli laboratori una fragranza può richiedere anni di prove. Le materie prime si scelgono una per una, spesso direttamente dai produttori.',
+      'L’Italia ha una tradizione di profumeria artistica che negli ultimi anni ha trovato un pubblico nuovo, anche grazie ai social.',
+    ],
+  },
+  {
+    id: 'le-famiglie-olfattive-spiegate-semplici', section: 'Cultura olfattiva', title: 'Le famiglie olfattive, spiegate semplici', author: 'Redazione Scent House', date: '14 nov 2026', minutes: 8, image: 'bottle-1.png',
+    excerpt: 'Agrumati, chypre, ambrati, gourmand: una mappa per orientarsi prima di comprare al buio.', catalogueIds: ['nishane-hacivat-100', 'malle-portrait-100'],
+    body: [
+      'Le famiglie olfattive sono un modo per raggruppare profumi che condividono un’ossatura. Un chypre si regge su bergamotto, muschio di quercia e patchouli; un ambrato su resine calde e vaniglia.',
+      'Conoscere la propria famiglia preferita aiuta a esplorare con meno rischi: è uno dei filtri della ricerca del marketplace.',
+    ],
+  },
+  {
+    id: 'la-collezione-di-nasodiroma', section: 'Community', title: 'La collezione di nasodiroma', author: 'nasodiroma', date: '10 nov 2026', minutes: 5, image: 'bottle-7.png',
+    excerpt: 'Settanta flaconi, tre regole di conservazione e il profumo che non venderà mai.', catalogueIds: ['amouage-interlude-man-100'],
+    body: [
+      'Conservo tutto al buio, in scatola, lontano da sbalzi di temperatura. È la prima domanda che faccio quando compro usato.',
+      'Il profumo che non venderò mai? Interlude Man: è stato il primo flacone di nicchia che ho comprato.',
+    ],
+  },
 ]
+
+export const getArticle = (id: string) => articles.find((a) => a.id === id)
+
+// ——— Forum and members’ chat (ch. 4.3) ———
+
+export type ForumCategory = 'Consigli' | 'Batch e autenticità' | 'Collezioni' | 'Scambio'
+export const forumCategories: ForumCategory[] = ['Consigli', 'Batch e autenticità', 'Collezioni', 'Scambio']
+
+export interface ForumPost {
+  author: string
+  date: string
+  text: string
+}
+
+export interface ForumThread {
+  id: string
+  category: ForumCategory
+  title: string
+  author: string
+  createdAt: string
+  lastActivity: string
+  catalogueId?: string
+  posts: ForumPost[]
+}
+
+export const forumThreads: ForumThread[] = [
+  {
+    id: 'aventus-batch-migliori', category: 'Batch e autenticità', title: 'Aventus: i batch sono davvero così diversi?', author: 'ambraoud.to', createdAt: '29 nov 2026', lastActivity: '2 ore fa', catalogueId: 'creed-aventus-100',
+    posts: [
+      { author: 'ambraoud.to', date: '29 nov', text: 'Ho due flaconi di anni diversi e uno è molto più affumicato. È normale o devo preoccuparmi?' },
+      { author: 'nasodiroma', date: '29 nov', text: 'Normale: le materie prime naturali cambiano da raccolto a raccolto. Controlla che il lotto sia coerente su flacone e scatola.' },
+      { author: 'giulia.iris', date: '30 nov', text: 'Se hai dubbi, nel marketplace puoi chiedere la verifica: sugli Aventus scatta quasi sempre da sola.' },
+    ],
+  },
+  {
+    id: 'primo-profumo-di-nicchia', category: 'Consigli', title: 'Primo profumo di nicchia: da dove partire?', author: 'iris.nera', createdAt: '28 nov 2026', lastActivity: 'ieri',
+    posts: [
+      { author: 'iris.nera', date: '28 nov', text: 'Mi piacciono i fruttati luminosi ma non troppo dolci. Budget sui 150 €.' },
+      { author: 'fiordinotte', date: '28 nov', text: 'Prova Erba Pura di Sospiro o Mango Skin di Vilhelm. Meglio ancora: compra un usato al 70% e risparmi.' },
+    ],
+  },
+  {
+    id: 'come-conservate-i-flaconi', category: 'Collezioni', title: 'Come conservate i vostri flaconi?', author: 'vetiver_e_sale', createdAt: '25 nov 2026', lastActivity: '3 giorni fa',
+    posts: [
+      { author: 'vetiver_e_sale', date: '25 nov', text: 'Armadio, cassetti, vetrina? Io ho perso un flacone in bagno per l’umidità.' },
+      { author: 'nasodiroma', date: '25 nov', text: 'Buio, scatola, temperatura costante. Mai in bagno.' },
+    ],
+  },
+  {
+    id: 'spedire-profumi-in-sicurezza', category: 'Scambio', title: 'Spedire profumi: come imballate?', author: 'giulia.iris', createdAt: '20 nov 2026', lastActivity: 'una settimana fa',
+    posts: [
+      { author: 'giulia.iris', date: '20 nov', text: 'Con il marketplace l’etichetta è già pronta, ma l’imballo resta a noi. Doppia scatola e pluriball?' },
+      { author: 'ambraoud.to', date: '21 nov', text: 'Doppia scatola, tappo fissato con nastro e riempitivo su tutti i lati. E le foto prima di chiudere.' },
+    ],
+  },
+]
+
+export const getThread = (id: string) => forumThreads.find((t) => t.id === id)
+
+export interface ChatMessage {
+  author: string
+  time: string
+  text: string
+}
+
+export const memberChat: ChatMessage[] = [
+  { author: 'nasodiroma', time: '18:02', text: 'Qualcuno è stato all’evento di degustazione a Milano?' },
+  { author: 'giulia.iris', time: '18:05', text: 'Io! Abbinamento cocktail e chypre, da rifare.' },
+  { author: 'vetiver_e_sale', time: '18:11', text: 'Avete visto il nuovo Aventus in vendita? Ha già il sigillo.' },
+  { author: 'fiordinotte', time: '18:14', text: 'Visto, ma l’avviso mi è arrivato via mail troppo tardi' },
+]
+
+// ——— Events (ch. 4.5) ———
+
+export interface ScentEvent {
+  id: string
+  title: string
+  format: 'Degustazione' | 'Workshop' | 'Percorso olfattivo' | 'Incontro con il marchio'
+  date: string
+  time: string
+  city: string
+  venue: string
+  price: number
+  seats: number
+  seatsLeft: number
+  /** Members with the membership get early access to tickets. */
+  memberPresale: boolean
+  description: string
+  image: string
+}
+
+export const events: ScentEvent[] = [
+  { id: 'cocktail-e-chypre-milano', title: 'Cocktail e chypre', format: 'Degustazione', date: '13 dic 2026', time: '19:00', city: 'Milano', venue: 'Bar partner in zona Brera', price: 35, seats: 24, seatsLeft: 6, memberPresale: true, description: 'Quattro cocktail abbinati a quattro chypre del catalogo, guidati da un bartender e da un nostro specialista.', image: 'bottle-2.png' },
+  { id: 'crea-il-tuo-profumo-roma', title: 'Crea il tuo profumo', format: 'Workshop', date: '18 gen 2027', time: '15:00', city: 'Roma', venue: 'Laboratorio di profumeria artigianale', price: 90, seats: 12, seatsLeft: 12, memberPresale: true, description: 'Con un profumiere, componi una fragranza da 30 ml partendo da teste, cuori e fondi.', image: 'bottle-6.png' },
+  { id: 'percorso-resine-torino', title: 'Viaggio tra le resine', format: 'Percorso olfattivo', date: '8 feb 2027', time: '18:30', city: 'Torino', venue: 'Spazio partner, centro', price: 25, seats: 30, seatsLeft: 30, memberPresale: false, description: 'Incenso, mirra, labdano e benzoino: dalla materia prima al flacone, con le blotter in mano.', image: 'bottle-7.png' },
+]
+
+// ——— Newsletter (ch. 4.3 and 6) ———
+
+export const newsletterTopics = ['Novità dal magazine', 'Avvisi del marketplace', 'Eventi in anteprima'] as const

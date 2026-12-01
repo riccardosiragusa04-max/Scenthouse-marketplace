@@ -152,7 +152,7 @@ function ListingPage() {
             </Button>
           </div>
 
-          <div className="mt-6 space-y-3 bg-secondary/70 p-5 text-sm">
+          <div className="mt-6 space-y-3 bg-secondary p-5 text-sm">
             <Assurance icon={ShieldCheck} title={listing.verified ? 'Già verificato' : risk.automatic ? 'Verifica prevista' : 'Verifica su richiesta'}>
               {listing.verified
                 ? 'Gli specialisti hanno controllato questo flacone: la scheda di verifica resta legata all’annuncio.'
@@ -189,7 +189,7 @@ function ListingPage() {
               <div className="flex items-center gap-4">
                 <div className="font-display grid size-12 place-items-center rounded-full bg-accent text-xl uppercase">{seller.handle[0]}</div>
                 <div>
-                  <p className="font-medium">{seller.handle}</p>
+                  <Link to="/membri/$memberId" params={{ memberId: seller.id }} className="font-medium hover:text-bronze">{seller.handle}</Link>
                   <p className="text-xs text-muted-foreground">
                     {seller.city} · Membro dal {seller.memberSince}{seller.identityVerified && ' · Identità verificata'}
                   </p>
@@ -310,7 +310,8 @@ function CheckoutDialog({ listing }: { listing: ListingView }) {
             <dl className="space-y-2 text-sm">
               <Row label="Prezzo del flacone" value={formatEUR(b.price)} />
               <Row label="Spedizione assicurata" value={formatEUR(b.shipping)} />
-              <Row label={`Protezione acquisti (${formatEUR(s.buyerProtectionFixed)} + ${s.buyerProtectionPercent}%)`} value={formatEUR(b.protection)} />
+              <Row label={`Tariffa di protezione (${s.buyerProtectionPercent}%)`} value={formatEUR(b.protection)} />
+              <Row label="Commissione di servizio" value={formatEUR(b.service)} />
               <Row
                 label="Verifica degli specialisti"
                 value={alreadyVerified ? 'Già fatta' : withVerification ? formatEUR(b.verification) : '—'}

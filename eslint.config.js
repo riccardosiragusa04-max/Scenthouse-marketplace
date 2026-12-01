@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', '.netlify/**', '.tanstack/**', 'src/routeTree.gen.ts'],
+    ignores: ['node_modules.nosync/**', 'dist/**', '.netlify/**', '.tanstack/**', 'src/routeTree.gen.ts'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

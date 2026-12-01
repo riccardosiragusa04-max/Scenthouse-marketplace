@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { formatEUR, getListing, imageUrl, orderSummaries, viewListing, type OrderSummary } from '@/lib/fixtures'
+import { formatEUR, getListing, imageUrl, orders, viewListing, type Order } from '@/lib/fixtures'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/ordini/')({
@@ -22,7 +22,7 @@ function OrdersPage() {
         {(['acquisto', 'vendita'] as const).map((side) => (
           <TabsContent key={side} value={side}>
             <ul className="divide-y divide-border border-y border-border">
-              {orderSummaries.filter((o) => o.side === side).map((o) => <OrderRow key={o.id} order={o} />)}
+              {orders.filter((o) => o.side === side).map((o) => <OrderRow key={o.id} order={o} />)}
             </ul>
           </TabsContent>
         ))}
@@ -31,39 +31,31 @@ function OrdersPage() {
   )
 }
 
-function OrderRow({ order }: { order: OrderSummary }) {
+function OrderRow({ order }: { order: Order }) {
   const l = viewListing(getListing(order.listingId)!)
-  const detailAvailable = order.id === 'SH-24817'
-  const body = (
-    <div className="flex items-center gap-4 py-5">
-      <img src={imageUrl(l.perfume.image, 160, 200)} alt="" className="h-20 w-16 object-cover" loading="lazy" />
-      <div className="min-w-0 flex-1">
-        <p className="eyebrow text-muted-foreground">{l.perfume.brand}</p>
-        <p className="font-display truncate text-xl">{l.perfume.name}</p>
-        <p className="text-xs text-muted-foreground">
-          {order.id} · {order.date} · {order.side === 'acquisto' ? 'da' : 'a'} {order.counterpart}
-        </p>
-      </div>
-      <div className="hidden text-right sm:block">
-        <p className="font-medium">{formatEUR(l.price)}</p>
-        <StatusPill order={order} />
-      </div>
-      {detailAvailable && <ChevronRight className="size-4 text-muted-foreground" />}
-    </div>
-  )
   return (
     <li>
-      {detailAvailable ? (
-        <Link to="/ordini/$orderId" params={{ orderId: order.id }} className="block hover:bg-secondary/50">{body}</Link>
-      ) : (
-        body
-      )}
-      <div className="-mt-3 pb-4 sm:hidden"><StatusPill order={order} /></div>
+      <Link to="/ordini/$orderId" params={{ orderId: order.id }} className="flex items-center gap-4 py-5 hover:bg-secondary/50">
+        <img src={imageUrl(l.perfume.image, 160, 200)} alt="" className="h-20 w-16 object-cover" loading="lazy" />
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow text-muted-foreground">{l.perfume.brand}</p>
+          <p className="font-display truncate text-xl">{l.perfume.name}</p>
+          <p className="text-xs text-muted-foreground">
+            {order.id} · {order.placedAt.split('-').reverse().join('/')} · {order.side === 'acquisto' ? 'da' : 'a'} {order.counterpart}
+          </p>
+          <StatusPill order={order} className="sm:hidden" />
+        </div>
+        <div className="hidden text-right sm:block">
+          <p className="font-medium">{formatEUR(l.price)}</p>
+          <StatusPill order={order} />
+        </div>
+        <ChevronRight className="size-4 text-muted-foreground" />
+      </Link>
     </li>
   )
 }
 
-function StatusPill({ order }: { order: OrderSummary }) {
+function StatusPill({ order, className }: { order: Order; className?: string }) {
   return (
     <span
       className={cn(
@@ -71,6 +63,8 @@ function StatusPill({ order }: { order: OrderSummary }) {
         order.tone === 'progress' && 'text-bronze',
         order.tone === 'done' && 'text-muted-foreground',
         order.tone === 'action' && 'font-medium text-foreground',
+        order.tone === 'problem' && 'text-destructive',
+        className,
       )}
     >
       {order.status}

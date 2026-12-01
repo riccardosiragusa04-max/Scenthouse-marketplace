@@ -31,8 +31,10 @@ import {
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/vendi')({
-  validateSearch: (s: Record<string, unknown>): { catalogo?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { catalogo?: string; stato?: 'revisione' } => ({
     catalogo: typeof s.catalogo === 'string' && getCatalogueEntry(s.catalogo) ? s.catalogo : undefined,
+    /** Opens the review status screen directly (for the thesis screenshots). */
+    stato: s.stato === 'revisione' ? 'revisione' : undefined,
   }),
   head: () => ({ meta: [{ title: 'Vendi un flacone · Scent House Marketplace' }] }),
   component: SellFlow,
@@ -52,7 +54,7 @@ const requiredPhotos = [
 type PhotoKey = (typeof requiredPhotos)[number]['key'] | 'receipt'
 
 function SellFlow() {
-  const { catalogo } = Route.useSearch()
+  const { catalogo, stato } = Route.useSearch()
   const me = currentMember()
   const level = sellerLevel(me)
   const activeListings = listings.filter((l) => l.sellerId === me.id).length
@@ -113,6 +115,7 @@ function SellFlow() {
   }
 
   if (submitted && perfume) return <Submitted name={`${perfume.brand} ${perfume.name}`} />
+  if (stato === 'revisione') return <Submitted name="Profumum Roma Acqua e Sale" />
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6 md:pt-14">
@@ -184,7 +187,21 @@ function SellFlow() {
                 </p>
               </div>
               <div>
-                <p className="mb-4 text-sm font-medium">Obbligatorie <span className="text-muted-foreground">({requiredCount}/{s.minPhotos})</span></p>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium">Obbligatorie <span className="text-muted-foreground">({requiredCount}/{s.minPhotos})</span></p>
+                  {perfume && (
+                    <button
+                      type="button"
+                      className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                      onClick={() => {
+                        setPhotos((x) => ({ ...x, ...Object.fromEntries(requiredPhotos.map((p) => [p.key, imageUrl(perfume.image, 400, 400)])) }))
+                        if (!batchCode) setBatchCode('2E01')
+                      }}
+                    >
+                      Usa foto di esempio (demo)
+                    </button>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                   {requiredPhotos.map((p) => (
                     <PhotoSlot key={p.key} label={p.label} hint={p.hint} guide={p.guide} value={photos[p.key]} invalid={showErrors && !photos[p.key]} onChange={(url) => setPhotos((x) => ({ ...x, [p.key]: url }))} />

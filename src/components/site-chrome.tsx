@@ -1,124 +1,132 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Heart, Menu, Search, User } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
-import { LogoMark } from '@/components/listing-card'
+import { NewsletterForm } from '@/components/newsletter'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { imageUrl } from '@/lib/fixtures'
+import { cn } from '@/lib/utils'
 
-// The marketplace is one section of the Scent House site (ch. 5): editorial, forum, marketplace, personal area.
-const communityLinks = [
-  { label: 'Magazine', href: '#' },
-  { label: 'Forum', href: '#' },
-  { label: 'Marketplace', href: '/', active: true },
-]
-
-const marketLinks = [
-  { label: 'Esplora', to: '/' },
-  { label: 'Cerca', to: '/cerca' },
-  { label: 'Richieste', to: '/richieste' },
-  { label: 'Vendi', to: '/vendi' },
-  { label: 'Ordini', to: '/ordini' },
+/** The main sections of the site (ch. 5): always visible at the top. */
+const mainNav = [
+  { label: 'Marketplace', to: '/marketplace', match: ['/marketplace', '/cerca', '/annunci', '/vendi', '/ordini', '/richieste'] },
+  { label: 'News', to: '/news', match: ['/news'] },
+  { label: 'Forum', to: '/forum', match: ['/forum'] },
+  { label: 'Database profumi', to: '/profumi', match: ['/profumi'] },
+  { label: 'Eventi', to: '/eventi', match: ['/eventi'] },
+  { label: 'Area personale', to: '/area-personale', match: ['/area-personale', '/membri'] },
 ] as const
 
 const signIn = () =>
   toast('Accesso e registrazione', {
-    description: 'Nel prototipo sei già entrato come iris.nera. Sfogliare il marketplace non richiede la registrazione: serve solo per acquistare o vendere.',
+    description: 'Nel prototipo sei già entrato come iris.nera. Sfogliare il sito non richiede la registrazione: serve per acquistare, vendere e scrivere nel forum.',
   })
 
-export function Wordmark({ className = '' }: { className?: string }) {
+export function Wordmark({ className = '', size = 'md' }: { className?: string; size?: 'md' | 'lg' }) {
   return (
-    <Link to="/" className={`font-display inline-flex items-center gap-2.5 text-2xl tracking-[0.32em] uppercase sm:text-[1.7rem] ${className}`}>
-      <LogoMark className="size-6 shrink-0 text-bronze sm:size-7" />
-      Scent House
+    <Link to="/" className={cn('inline-flex items-center gap-3', className)} aria-label="Scent House, home">
+      <img src={imageUrl('logo-monogram.png', 120)} alt="" className={size === 'lg' ? 'h-14 w-auto' : 'h-9 w-auto sm:h-10'} />
+      <span className={cn('font-display uppercase', size === 'lg' ? 'text-3xl tracking-[0.28em]' : 'text-lg tracking-[0.18em] sm:text-2xl sm:tracking-[0.28em]')}>Scent House</span>
     </Link>
   )
 }
 
-export function SiteHeader() {
+function HeaderSearch({ className }: { className?: string }) {
+  const navigate = useNavigate()
+  const [q, setQ] = useState('')
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/92 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="hidden border-b border-border md:block">
-        <nav aria-label="Scent House" className="mx-auto flex max-w-content items-center justify-center gap-10 px-6 py-2">
-          {communityLinks.map((l) => (
-            <a
-              key={l.label}
-              href={l.href}
-              aria-current={l.active ? 'page' : undefined}
-              className={`eyebrow transition-colors motion-reduce:transition-none ${l.active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              {l.label}
-            </a>
-          ))}
-          <Link to="/area-personale" className="eyebrow text-muted-foreground transition-colors hover:text-foreground motion-reduce:transition-none">
-            Area personale
-          </Link>
-        </nav>
-      </div>
+    <form
+      role="search"
+      className={cn('relative', className)}
+      onSubmit={(e) => {
+        e.preventDefault()
+        navigate({ to: '/cerca', search: q.trim() ? { q: q.trim() } : {} })
+      }}
+    >
+      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <Input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Cerca un profumo per nome o marchio"
+        aria-label="Cerca un profumo per nome o marchio"
+        className="h-10 rounded-full border-border bg-secondary pl-10 text-sm"
+      />
+    </form>
+  )
+}
 
-      <div className="mx-auto grid max-w-content grid-cols-[1fr_auto_1fr] items-center px-4 py-4 sm:px-6">
-        <div className="flex items-center gap-1">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Apri menu">
-                <Menu />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-80">
-              <SheetHeader>
-                <SheetTitle className="font-display text-xl tracking-[0.25em] uppercase">Scent House</SheetTitle>
-                <SheetDescription>Marketplace di profumeria di nicchia</SheetDescription>
-              </SheetHeader>
-              <nav className="flex flex-col gap-1 px-4" aria-label="Marketplace mobile">
-                {marketLinks.map((l) => (
-                  <Link key={l.label} to={l.to} className="font-display border-b border-border py-3 text-2xl">
-                    {l.label}
-                  </Link>
-                ))}
-                <p className="eyebrow mt-8 mb-2 text-muted-foreground">Scent House</p>
-                {communityLinks.filter((l) => !l.active).map((l) => (
-                  <a key={l.label} href={l.href} className="py-2 text-sm text-muted-foreground">
-                    {l.label}
-                  </a>
-                ))}
-                <Link to="/area-personale" className="py-2 text-sm text-muted-foreground">Area personale</Link>
-                <Button variant="outline" className="mt-6 rounded-none" onClick={signIn}>Accedi · Registrati</Button>
-              </nav>
-            </SheetContent>
-          </Sheet>
-          <nav aria-label="Marketplace" className="hidden items-center gap-6 lg:flex">
-            {marketLinks.map((l) => (
-              <Link
-                key={l.label}
-                to={l.to}
-                className="text-sm text-muted-foreground transition-colors hover:text-foreground motion-reduce:transition-none"
-                activeProps={{ className: 'text-foreground' }}
-                activeOptions={{ exact: l.to === '/' }}
-              >
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+export function SiteHeader() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const isActive = (match: readonly string[]) => match.some((m) => pathname === m || pathname.startsWith(`${m}/`))
 
-        <div className="text-center">
-          <Wordmark />
-          <p className="eyebrow mt-0.5 text-[0.6rem] text-bronze">Marketplace</p>
-        </div>
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="mx-auto flex max-w-content items-center gap-4 px-4 py-3 sm:px-6">
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Apri menu">
+              <Menu />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-80">
+            <SheetHeader>
+              <SheetTitle className="font-display text-xl tracking-[0.25em] uppercase">Scent House</SheetTitle>
+              <SheetDescription>La casa della profumeria di nicchia</SheetDescription>
+            </SheetHeader>
+            <nav className="flex flex-col gap-1 px-4" aria-label="Menu mobile">
+              <Link to="/" className="font-display border-b border-border py-3 text-2xl">Home</Link>
+              {mainNav.map((l) => (
+                <Link key={l.label} to={l.to} className="font-display border-b border-border py-3 text-2xl">
+                  {l.label}
+                </Link>
+              ))}
+              <Button variant="outline" className="mt-6 rounded-none" onClick={signIn}>Accedi · Registrati</Button>
+            </nav>
+          </SheetContent>
+        </Sheet>
 
-        <div className="flex items-center justify-end gap-0.5">
-          <Button variant="ghost" size="icon" asChild aria-label="Cerca">
-            <Link to="/cerca"><Search /></Link>
-          </Button>
+        <Wordmark className="shrink-0" />
+        <HeaderSearch className="hidden flex-1 md:block lg:mx-6" />
+
+        <div className="ml-auto flex items-center gap-1">
           <Button variant="ghost" size="icon" className="hidden sm:inline-flex" asChild aria-label="Lista dei desideri">
             <Link to="/area-personale" search={{ sezione: 'desideri' }}><Heart /></Link>
           </Button>
           <Button variant="ghost" size="icon" asChild aria-label="Area personale">
             <Link to="/area-personale"><User /></Link>
           </Button>
-          <Button variant="outline" size="sm" className="ml-2 hidden rounded-none xl:inline-flex" onClick={signIn}>
+          <Button variant="outline" size="sm" className="ml-1 hidden rounded-full sm:inline-flex" onClick={signIn}>
             Accedi · Registrati
           </Button>
         </div>
+      </div>
+
+      {/* Sections always visible, as in ch. 5: editorial, forum, marketplace, personal area */}
+      <nav aria-label="Sezioni" className="border-t border-border">
+        <div className="mx-auto flex max-w-content items-center gap-1 overflow-x-auto px-4 sm:px-6 [scrollbar-width:none]">
+          {mainNav.map((l) => (
+            <Link
+              key={l.label}
+              to={l.to}
+              aria-current={isActive(l.match) ? 'page' : undefined}
+              className={cn(
+                'shrink-0 border-b-2 px-3 py-3 text-sm whitespace-nowrap transition-colors motion-reduce:transition-none',
+                isActive(l.match) ? 'border-bronze text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {l.label}
+            </Link>
+          ))}
+          <Link to="/vendi" className="ml-auto hidden shrink-0 rounded-full bg-primary px-4 py-1.5 text-sm text-primary-foreground hover:bg-primary/90 sm:inline-block">
+            Vendi un flacone
+          </Link>
+        </div>
+      </nav>
+      <div className="border-t border-border px-4 py-2 md:hidden">
+        <HeaderSearch />
       </div>
     </header>
   )
@@ -126,37 +134,39 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-border bg-secondary/60">
-      <div className="mx-auto grid max-w-content gap-12 px-4 py-16 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1fr]">
+    <footer className="mt-24 border-t border-border bg-card">
+      <div className="mx-auto grid max-w-content gap-12 px-4 py-16 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
         <div className="space-y-4">
           <Wordmark />
           <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-            La casa degli appassionati italiani di profumeria di nicchia. Nel marketplace i flaconi cambiano casa con regole
-            condivise: annunci controllati dalla redazione, verifica degli specialisti quando il rischio è alto, pagamento
-            trattenuto fino alla consegna.
+            La casa degli appassionati italiani di profumeria di nicchia: magazine, forum, database e un marketplace dove i flaconi
+            cambiano casa con regole condivise.
           </p>
         </div>
-        <FooterCol title="Marketplace" items={['Come funziona', 'Marchi ammessi', 'Verifica di autenticità', 'Spedizioni assicurate', 'Tariffe']} />
-        <FooterCol title="Community" items={['Magazine', 'Forum', 'Richieste della community', 'Consulenza', 'Newsletter']} />
-        <FooterCol title="Assistenza" items={['Centro assistenza', 'Contestazioni', 'Termini di vendita', 'Privacy']} />
+        <FooterCol title="Scent House" links={[['News', '/news'], ['Forum', '/forum'], ['Database profumi', '/profumi'], ['Eventi', '/eventi']]} />
+        <FooterCol title="Marketplace" links={[['Esplora', '/marketplace'], ['Richieste', '/richieste'], ['Vendi', '/vendi'], ['Schermate della tesi', '/schermate']]} />
+        <div>
+          <p className="eyebrow mb-4 text-muted-foreground">Newsletter</p>
+          <NewsletterForm compact />
+        </div>
       </div>
       <div className="border-t border-border">
         <p className="mx-auto max-w-content px-4 py-6 text-xs text-muted-foreground sm:px-6">
-          © 2026 Scent House · Vendita tra privati · Pagamenti gestiti da un fornitore autorizzato · Verifica degli specialisti Scent House
+          © 2026 Scent House · Prototipo di tesi · Vendita tra privati · Pagamenti gestiti da un fornitore autorizzato · Prezzi di listino indicativi
         </p>
       </div>
     </footer>
   )
 }
 
-function FooterCol({ title, items }: { title: string; items: string[] }) {
+function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
   return (
     <div>
       <p className="eyebrow mb-4 text-muted-foreground">{title}</p>
       <ul className="space-y-2.5 text-sm">
-        {items.map((i) => (
-          <li key={i}>
-            <a href="#" className="hover:text-bronze">{i}</a>
+        {links.map(([label, href]) => (
+          <li key={label}>
+            <a href={href} className="hover:text-bronze">{label}</a>
           </li>
         ))}
       </ul>

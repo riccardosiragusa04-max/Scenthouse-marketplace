@@ -7,8 +7,8 @@ import { SiteHeader, SiteFooter } from '@/components/site-chrome'
 
 import '../styles.css'
 
-const siteName = 'Scent House — Marketplace'
-const siteDescription = 'Il marketplace di Scent House: profumi di nicchia usati, autenticità verificata dai nostri specialisti e pagamento protetto.'
+const siteName = 'Scent House'
+const siteDescription = 'La casa italiana della profumeria di nicchia: magazine, forum, database dei profumi e un marketplace con verifica degli specialisti e pagamento protetto.'
 
 export const Route = createRootRoute({
   head: () => ({
