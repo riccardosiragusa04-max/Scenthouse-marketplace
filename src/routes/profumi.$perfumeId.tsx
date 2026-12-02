@@ -35,7 +35,7 @@ function PerfumePage() {
         </div>
         <div>
           <p className="eyebrow text-muted-foreground">{p.brand}</p>
-          <h1 className="mt-2 text-5xl leading-tight sm:text-6xl">{p.name}</h1>
+          <h1 className="mt-2 text-4xl leading-tight sm:text-5xl xl:text-6xl">{p.name}</h1>
           <p className="mt-3 text-sm text-muted-foreground">{p.concentration} · {p.sizeMl} ml{p.year ? ` · ${p.year}` : ''}</p>
 
           <dl className="mt-8 grid grid-cols-[9rem_1fr] gap-y-3 border-y border-border py-6 text-sm">

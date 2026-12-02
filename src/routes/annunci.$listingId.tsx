@@ -108,7 +108,7 @@ function ListingPage() {
         {/* Details */}
         <div className="lg:sticky lg:top-36 lg:self-start">
           <p className="eyebrow text-muted-foreground">{perfume.brand}</p>
-          <h1 className="mt-2 text-5xl leading-[1.05] sm:text-6xl">{perfume.name}</h1>
+          <h1 className="mt-2 text-4xl leading-[1.05] sm:text-5xl xl:text-6xl">{perfume.name}</h1>
           <p className="mt-3 text-sm text-muted-foreground">
             {perfume.concentration} · {perfume.sizeMl} ml{perfume.year ? ` · ${perfume.year}` : ''} · {perfume.family}
           </p>

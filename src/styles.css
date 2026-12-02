@@ -168,12 +168,21 @@ code {
     text-transform: uppercase;
     letter-spacing: -0.035em;
     line-height: 0.95;
-    overflow-wrap: break-word;
-    hyphens: auto;
+    hyphens: none;
   }
   em {
     font-style: normal;
     font-weight: 300;
+  }
+}
+
+/*
+ * Words are never split across lines: on phones the poster titles shrink with the screen instead,
+ * so the longest words (e.g. "approfondimenti") still fit. Unlayered on purpose, to win over text-* classes.
+ */
+@media (max-width: 639px) {
+  h1 {
+    font-size: clamp(1.9rem, 8.6vw, 3.2rem);
   }
 }
 
